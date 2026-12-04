@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AracKiralama.BLL/AracKiralama.BLL.csproj" Id="3b98949c-71fb-41c1-adb8-e6757b2ddb88" />
+  <Project Path="AracKiralama.DAL/AracKiralama.DAL.csproj" Id="25644e1c-5b06-498e-b7a6-9be5e5aab74d" />
+  <Project Path="AracKiralama.Entities/AracKiralama.Entities.csproj" Id="819011ee-8a4e-4f0d-ad73-2c4f638b5702" />
+  <Project Path="AracKiralama.UI/AracKiralama.UI.csproj" />
+</Solution>
