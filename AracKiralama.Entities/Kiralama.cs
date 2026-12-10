@@ -4,12 +4,11 @@ using System.Text;
 
 namespace AracKiralama.Entities
 {
-    using System;
-
-    namespace AracKiralama.Entities
-    {
+  
         public class Kiralama
         {
+            private static readonly Random _rastgele = new Random();
+
             public int Id { get; set; }
             public int AracId { get; set; }
             public int MusteriId { get; set; }
@@ -17,11 +16,15 @@ namespace AracKiralama.Entities
             public DateTime? BitisTarihi { get; set; }
             public decimal GunlukUcret { get; set; }
             public decimal ToplamTutar { get; private set; }
+            public HasarSeviyesi HasarSeviyesi { get; private set; }
+            public decimal HasarBedeli { get; private set; }
             public bool AktifMi { get; private set; }
 
             public Kiralama()
             {
                 BaslangicTarihi = DateTime.Now;
+                HasarSeviyesi = HasarSeviyesi.Yok;
+                HasarBedeli = 0;
                 AktifMi = true;
             }
 
@@ -35,10 +38,12 @@ namespace AracKiralama.Entities
 
                 int gecerliGun = gunSayisi > 0 ? gunSayisi : 1;
                 ToplamTutar = GunlukUcret * gecerliGun;
+                HasarSeviyesi = HasarSeviyesi.Yok;
+                HasarBedeli = 0;
                 AktifMi = true;
             }
 
-            public bool KiralamayiTamamla(DateTime bitisTarihi)
+            public bool KiralamayiTamamla(DateTime bitisTarihi, Musteri? musteri = null)
             {
                 if (!AktifMi)
                     return false;
@@ -50,10 +55,29 @@ namespace AracKiralama.Entities
                     gunSayisi = 1;
 
                 ToplamTutar = GunlukUcret * gunSayisi;
+
+                // Teslim aninda 0..3 arasi rastgele hasar seviyesi secilir
+                HasarSeviyesi = (HasarSeviyesi)_rastgele.Next(0, 4);
+
+                HasarBedeli = HasarSeviyesi switch
+                {
+                    HasarSeviyesi.Yok => 0m,
+                    HasarSeviyesi.Kucuk => GunlukUcret * 1m,
+                    HasarSeviyesi.Orta => GunlukUcret * 3m,
+                    HasarSeviyesi.Buyuk => GunlukUcret * 5m,
+                    _ => 0m
+                };
+
+                if (musteri != null && HasarBedeli > 0)
+                {
+                    musteri.HasarBedeliEkle(HasarBedeli);
+                }
+
                 AktifMi = false;
                 return true;
             }
         }
     }
 
-}
+
+
