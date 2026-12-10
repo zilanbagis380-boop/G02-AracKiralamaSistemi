@@ -40,8 +40,15 @@ namespace AracKiralama.Entities
                     ToplamHasarBorcu += tutar;
                 }
             }
-        }
+            public DateTime EhliyetVerilisTarihi { get; set; }
+
+            public bool IkiYillikEhliyetVarMi(DateTime kontrolTarihi)
+          {
+            return kontrolTarihi.Date >= EhliyetVerilisTarihi.Date.AddYears(2);
+          }
+
     }
+}
 
 
 
