@@ -14,7 +14,7 @@ namespace AracKiralama.Entities
             public decimal GunlukUcret { get; set; }
 
             // Dışarıdan doğrudan bozulmasın diye yalnızca sınıf içi metotlarla değişir
-            public bool KiradaMi { get; private set; }
+            public bool KiradaMi { get; set; }
             public string? AktifMusteriBilgi { get; private set; }
 
             // Durumu tek merkezden okuyan salt okunur özellik (UML {readOnly} karşılığı)
