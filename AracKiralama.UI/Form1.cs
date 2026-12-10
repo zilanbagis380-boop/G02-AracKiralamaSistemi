@@ -1,6 +1,6 @@
 #nullable disable
 using AracKiralama.BLL;
-using AracKiralama.BLL.AracKiralama.BLL;
+
 using AracKiralama.Entities;
 using System;
 using System.Collections.Generic;
