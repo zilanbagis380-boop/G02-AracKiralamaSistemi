@@ -12,7 +12,7 @@ namespace AracKiralama.UI;
 
 public partial class Form1 : Form
 {
-    private readonly KiralamaManager _kiralamaManager = new KiralamaManager();
+    public readonly KiralamaManager _kiralamaManager = new KiralamaManager();
     private readonly List<Arac> _araclar = new List<Arac>();
     private readonly List<string> _gecmisSatirlari = new List<string>();
 
