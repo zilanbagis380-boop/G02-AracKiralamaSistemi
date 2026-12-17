@@ -158,6 +158,13 @@ namespace AracKiralama.UI
                 }
             }
         }
+        private void BtnYonetim_Click(object? sender, EventArgs e)
+        {
+            using var yonetimForm = new YonetimForm(_musteriManager, _araclar);
+            yonetimForm.ShowDialog(this);
+            VerileriYukle();
+        }
+
 
         private void Form1_Load(object sender, EventArgs e)
         {

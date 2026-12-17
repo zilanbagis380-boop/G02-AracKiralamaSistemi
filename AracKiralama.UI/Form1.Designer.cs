@@ -21,6 +21,7 @@ public partial class Form1 : Form
     private Label lblMesaj;
     private Label lblGecmis;
     private DataGridView dgvGecmis;
+    private Button btnYonetim;
 
     protected override void Dispose(bool disposing)
     {
@@ -42,6 +43,7 @@ public partial class Form1 : Form
         lblMesaj = new Label();
         lblGecmis = new Label();
         dgvGecmis = new DataGridView();
+        btnYonetim = new Button();
         ((System.ComponentModel.ISupportInitialize)dgvGecmis).BeginInit();
         SuspendLayout();
         // 
@@ -94,7 +96,7 @@ public partial class Form1 : Form
         // 
         lblDurum.Location = new Point(27, 159);
         lblDurum.Name = "lblDurum";
-        lblDurum.Size = new Size(594, 53);
+        lblDurum.Size = new Size(395, 53);
         lblDurum.TabIndex = 4;
         // 
         // btnKirala
@@ -158,11 +160,22 @@ public partial class Form1 : Form
         dgvGecmis.Size = new Size(583, 188);
         dgvGecmis.TabIndex = 10;
         // 
+        // btnYonetim
+        // 
+        btnYonetim.Location = new Point(439, 170);
+        btnYonetim.Name = "btnYonetim";
+        btnYonetim.Size = new Size(171, 35);
+        btnYonetim.TabIndex = 11;
+        btnYonetim.Text = "Araç / Müşteri Ekle";
+        btnYonetim.UseVisualStyleBackColor = true;
+        btnYonetim.Click += BtnYonetim_Click;
+        // 
         // Form1
         // 
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(646, 604);
+        Controls.Add(btnYonetim);
         Controls.Add(dgvGecmis);
         Controls.Add(lblArac);
         Controls.Add(cmbArac);
@@ -182,5 +195,8 @@ public partial class Form1 : Form
         Load += Form1_Load;
         ((System.ComponentModel.ISupportInitialize)dgvGecmis).EndInit();
         ResumeLayout(false);
+    
     }
+    
+
 }
