@@ -1,10 +1,11 @@
-# UML Sınıf Diyagramı — G02 Araç Kiralama Sistemi
+# UML Diyagramları — G02 Araç Kiralama Sistemi
+
+## 1. Sınıf Diyagramı (İki formun kullandığı sınıflar)
 
 ```mermaid
 classDiagram
     direction TB
 
-    %% --- Entities Katmanı ---
     class Arac {
         +int Id
         +string Plaka
@@ -48,7 +49,6 @@ classDiagram
         +ListeyiGetir() List~Arac~
     }
 
-    %% --- BLL Katmanı ---
     class KiralamaManager {
         -List~Kiralama~ _kiralamalar
         +Kirala(Arac, Musteri, DateTime, int) Sonuc
@@ -60,7 +60,6 @@ classDiagram
         +MusterileriGetir() List~Musteri~
     }
 
-    %% --- UI Katmanı ---
     class Form1 {
         -KiralamaManager _kiralamaManager
         -MusteriManager _musteriManager
@@ -83,7 +82,6 @@ classDiagram
         -BtnAracEkle_Click()
     }
 
-    %% --- İlişkiler ---
     Kiralama --> HasarSeviyesi : kullanır
     Kiralama --> Arac : AracId
     Kiralama --> Musteri : MusteriId
@@ -101,3 +99,41 @@ classDiagram
     YonetimForm --> MusteriManager : paylaşır
     YonetimForm --> Arac : ekler
 ```
+
+## 2. Katman / Proje Bağımlılık Diyagramı
+
+```mermaid
+flowchart TB
+    UI["AracKiralama.UI<br/>(Windows Forms)"]
+    BLL["AracKiralama.BLL<br/>(İş Kuralları)"]
+    DAL["AracKiralama.DAL<br/>(Veri Erişimi)"]
+    ENT["AracKiralama.Entities<br/>(Ortak Sınıflar)"]
+
+    UI -.-> BLL
+    UI -.-> ENT
+    BLL -.-> DAL
+    BLL -.-> ENT
+    DAL -.-> ENT
+```
+
+## 3. Sıra (Sequence) Diyagramı (Yeni müşteri/araç eklenirken çağrıların sırası)
+
+```mermaid
+sequenceDiagram
+    participant F1 as Form1
+    participant YF as YonetimForm
+    participant MM as MusteriManager
+    participant L as _araclar (List)
+
+    F1->>YF: ShowDialog(this)
+    alt Müşteri Ekle
+        YF->>MM: MusterileriGetir().Add(yeniMusteri)
+        MM-->>YF: Eklendi
+    else Araç Ekle
+        YF->>L: Add(yeniArac)
+        L-->>YF: Eklendi
+    end
+    YF-->>F1: Pencere kapatılır
+    F1->>F1: VerileriYukle()
+```
+
