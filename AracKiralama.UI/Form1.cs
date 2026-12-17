@@ -34,6 +34,7 @@ namespace AracKiralama.UI
 
             DurumuGuncelle();
         }
+
         private void TabloyuHazirla()
         {
             dgvGecmis.Columns.Clear();
@@ -83,13 +84,26 @@ namespace AracKiralama.UI
                 _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} -> {musteri!.AdSoyad}");
                 GecmisiGuncelle();
                 DurumuGuncelle();
+
+                dgvGecmis.Rows.Add(
+                    DateTime.Now.ToString("HH:mm"),
+                    "KİRALANDI",
+                    arac.Plaka,
+                    musteri.AdSoyad,
+                    "-",
+                    "-",
+                    "-",
+                    "-"
+                );
             }
         }
 
         private void BtnTeslimAl_Click(object sender, EventArgs e)
         {
             var arac = cmbArac.SelectedItem as Arac;
-            var sonuc = _kiralamaManager.TeslimAl(arac, _musteriManager.MusterileriGetir(), DateTime.Now.AddDays(1));
+            DateTime teslimTarihi = DateTime.Now.AddDays(1);
+
+            var sonuc = _kiralamaManager.TeslimAl(arac, _musteriManager.MusterileriGetir(), teslimTarihi);
             lblMesaj.Text = sonuc.Mesaj;
 
             if (sonuc.Basarili)
@@ -97,13 +111,36 @@ namespace AracKiralama.UI
                 _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] TESLİM ALINDI: {arac!.Plaka} | {sonuc.Mesaj}");
                 GecmisiGuncelle();
                 DurumuGuncelle();
+
+                if (sonuc.Kayit != null)
+                {
+                    int gun = (int)Math.Ceiling((teslimTarihi - sonuc.Kayit.BaslangicTarihi).TotalDays);
+                    if (gun < 1) gun = 1;
+
+                    decimal kira = gun * arac.GunlukUcret;
+                    decimal hasar = sonuc.Kayit.HasarBedeli;
+                    decimal toplam = kira + hasar;
+
+                    string musteriAdi = _musteriManager.MusterileriGetir()
+                        .FirstOrDefault(m => m.Id == sonuc.Kayit.MusteriId)?.AdSoyad ?? "Bilinmeyen";
+
+                    dgvGecmis.Rows.Add(
+                        DateTime.Now.ToString("HH:mm"),
+                        "TESLİM ALINDI",
+                        arac.Plaka,
+                        musteriAdi,
+                        $"{gun} gün",
+                        $"{kira:0.##} TL",
+                        hasar > 0 ? $"{sonuc.Kayit.HasarSeviyesi} ({hasar:0.##} TL)" : "Yok (0 TL)",
+                        $"{toplam:0.##} TL"
+                    );
+                }
             }
         }
 
         private void GecmisiGuncelle()
         {
-            lblGecmis.Text = "Bu oturumdaki işlemler:\n" +
-                             string.Join("\n", _islemGecmisi.TakeLast(6));
+            lblGecmis.Text = $"Bu oturumdaki işlemler (Toplam: {_islemGecmisi.Count})";
         }
 
         private void BtnKaydet_Click(object sender, EventArgs e)
