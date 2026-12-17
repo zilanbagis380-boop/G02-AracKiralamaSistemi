@@ -20,9 +20,12 @@ namespace AracKiralama.Entities
             // Durumu tek merkezden okuyan salt okunur özellik (UML {readOnly} karşılığı)
             public bool MusaitMi => !KiradaMi;
 
-            public string OzetBilgi => $"{Plaka} - {Marka} {Model} ({GunlukUcret:0.##} TL/gün)";
+        public decimal SonHasarBedeli { get; set; }
 
-            public Arac()
+        public string OzetBilgi => $"{Plaka} - {Marka} {Model} ({GunlukUcret:0.##} TL/gün) ";
+
+
+        public Arac()
             {
             }
 

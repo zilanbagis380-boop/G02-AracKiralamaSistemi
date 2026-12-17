@@ -1,5 +1,4 @@
 ﻿using System.Text;
-
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +29,7 @@ namespace AracKiralama.BLL
                 return (false, $"{arac.Plaka} plakalı araç şu an zaten kirada.", null);
 
             if (!musteri.EhliyetGecerliMi)
-                return (false, "Müşterinin ehliyet süresi dolmuş; kiralama yapılamaz.", null);
+                return (false, $"Müşterinin ehliyet süresi dolmuş; kiralama yapılamaz.", null);
 
             int gecerliGun = gunSayisi > 0 ? gunSayisi : 1;
             string musteriOzeti = $"{musteri.AdSoyad} ({musteri.EhliyetNo})";
@@ -73,12 +72,22 @@ namespace AracKiralama.BLL
             {
                 aktifKiralama.KiralamayiTamamla(bitisTarihi, ilgiliMusteri);
 
+                // Kullanılan gün sayısını hesapla (aynı gün teslim edilse bile en az 1 gün sayılır)
+                int gunSayisi = (int)Math.Ceiling((bitisTarihi - aktifKiralama.BaslangicTarihi).TotalDays);
+                if (gunSayisi < 1) gunSayisi = 1;
+
+                // Kira bedeli, hasar bedeli ve toplam tutarı ayrı ayrı hesapla
+                decimal kiraBedeli = gunSayisi * arac.GunlukUcret;
+                decimal toplamTutar = kiraBedeli + aktifKiralama.HasarBedeli;
+
                 string hasarBilgisi = aktifKiralama.HasarBedeli > 0
-                    ? $"Hasar tespit edildi ({aktifKiralama.HasarSeviyesi}): {aktifKiralama.HasarBedeli:0.##} TL bedel işlendi."
-                    : "Hasar tespit edilmedi (0 TL).";
+                    ? $"Hasar ({aktifKiralama.HasarSeviyesi}): {aktifKiralama.HasarBedeli:0.##} TL"
+                    : "Hasar: Yok (0 TL)";
 
                 string teslimEden = ilgiliMusteri != null ? ilgiliMusteri.AdSoyad : "Bilinmeyen";
-                return (true, $"{arac.Plaka} ({teslimEden}) teslim alındı. {hasarBilgisi}", aktifKiralama);
+                string mesaj = $"{arac.Plaka} ({teslimEden}) teslim alındı. {gunSayisi} gün x {arac.GunlukUcret:0.##} TL = Kira: {kiraBedeli:0.##} TL | {hasarBilgisi} | Toplam: {toplamTutar:0.##} TL.";
+
+                return (true, mesaj, aktifKiralama);
             }
 
             return (true, $"{arac.Plaka} teslim alındı.", null);
