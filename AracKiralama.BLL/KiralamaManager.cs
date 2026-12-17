@@ -1,15 +1,12 @@
-﻿using System;
+﻿using System.Text;
+
+using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
+using AracKiralama.Entities;
 
 namespace AracKiralama.BLL
 {
-    using AracKiralama.Entities;
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-
-
     public class KiralamaManager
     {
         private readonly List<Kiralama> _kiralamalar = new List<Kiralama>();
@@ -29,11 +26,11 @@ namespace AracKiralama.BLL
             if (musteri == null)
                 return (false, "Geçerli bir müşteri seçin.", null);
 
-            if (!musteri.EhliyetGecerliMi)
-                return (false, "Müşterinin ehliyet süresi dolmuş; kiralama yapılamaz.", null);
-
             if (arac.KiradaMi)
                 return (false, $"{arac.Plaka} plakalı araç şu an zaten kirada.", null);
+
+            if (!musteri.EhliyetGecerliMi)
+                return (false, "Müşterinin ehliyet süresi dolmuş; kiralama yapılamaz.", null);
 
             int gecerliGun = gunSayisi > 0 ? gunSayisi : 1;
             string musteriOzeti = $"{musteri.AdSoyad} ({musteri.EhliyetNo})";
@@ -80,7 +77,8 @@ namespace AracKiralama.BLL
                     ? $"Hasar tespit edildi ({aktifKiralama.HasarSeviyesi}): {aktifKiralama.HasarBedeli:0.##} TL bedel işlendi."
                     : "Hasar tespit edilmedi (0 TL).";
 
-                return (true, $"{arac.Plaka} teslim alındı. {hasarBilgisi}", aktifKiralama);
+                string teslimEden = ilgiliMusteri != null ? ilgiliMusteri.AdSoyad : "Bilinmeyen";
+                return (true, $"{arac.Plaka} ({teslimEden}) teslim alındı. {hasarBilgisi}", aktifKiralama);
             }
 
             return (true, $"{arac.Plaka} teslim alındı.", null);
