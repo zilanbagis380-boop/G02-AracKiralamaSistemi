@@ -19,6 +19,7 @@ namespace AracKiralama.UI
         {
             InitializeComponent();
             VerileriYukle();
+            TabloyuHazirla();
         }
 
         private void VerileriYukle()
@@ -32,6 +33,24 @@ namespace AracKiralama.UI
             cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
 
             DurumuGuncelle();
+        }
+        private void TabloyuHazirla()
+        {
+            dgvGecmis.Columns.Clear();
+            dgvGecmis.AutoGenerateColumns = false;
+            dgvGecmis.ReadOnly = true;
+            dgvGecmis.AllowUserToAddRows = false;
+            dgvGecmis.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvGecmis.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+            dgvGecmis.Columns.Add("Saat", "Saat");
+            dgvGecmis.Columns.Add("Islem", "İşlem");
+            dgvGecmis.Columns.Add("Plaka", "Plaka");
+            dgvGecmis.Columns.Add("Musteri", "Müşteri");
+            dgvGecmis.Columns.Add("Gun", "Gün");
+            dgvGecmis.Columns.Add("Kira", "Kira Bedeli");
+            dgvGecmis.Columns.Add("Hasar", "Hasar Bedeli");
+            dgvGecmis.Columns.Add("Toplam", "Toplam Tutar");
         }
 
         private void DurumuGuncelle()
@@ -101,6 +120,11 @@ namespace AracKiralama.UI
                     lblMesaj.Text = "Dosya kaydedilemedi: " + ex.Message;
                 }
             }
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }

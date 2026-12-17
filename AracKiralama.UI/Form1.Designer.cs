@@ -1,12 +1,12 @@
-﻿#nullable disable
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Printing;
 using System.Windows.Forms;
 using System.Xml.Linq;
 using static System.Net.Mime.MediaTypeNames;
 
 namespace AracKiralama.UI;
-public partial class Form1:Form
+
+public partial class Form1 : Form
 {
     private System.ComponentModel.IContainer components = null;
     private Label lblArac;
@@ -20,6 +20,7 @@ public partial class Form1:Form
     private SaveFileDialog dlgKaydet;
     private Label lblMesaj;
     private Label lblGecmis;
+    private DataGridView dgvGecmis;
 
     protected override void Dispose(bool disposing)
     {
@@ -40,6 +41,8 @@ public partial class Form1:Form
         btnKaydet = new Button();
         lblMesaj = new Label();
         lblGecmis = new Label();
+        dgvGecmis = new DataGridView();
+        ((System.ComponentModel.ISupportInitialize)dgvGecmis).BeginInit();
         SuspendLayout();
         // 
         // dlgKaydet
@@ -139,15 +142,28 @@ public partial class Form1:Form
         // 
         lblGecmis.Location = new Point(27, 364);
         lblGecmis.Name = "lblGecmis";
-        lblGecmis.Size = new Size(594, 210);
+        lblGecmis.Size = new Size(594, 30);
         lblGecmis.TabIndex = 9;
         lblGecmis.Text = "Bu oturumdaki işlemler";
+        // 
+        // dgvGecmis
+        // 
+        dgvGecmis.AllowUserToAddRows = false;
+        dgvGecmis.AllowUserToDeleteRows = false;
+        dgvGecmis.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        dgvGecmis.Location = new Point(27, 404);
+        dgvGecmis.Name = "dgvGecmis";
+        dgvGecmis.ReadOnly = true;
+        dgvGecmis.RowHeadersWidth = 51;
+        dgvGecmis.Size = new Size(583, 188);
+        dgvGecmis.TabIndex = 10;
         // 
         // Form1
         // 
         AutoScaleDimensions = new SizeF(8F, 20F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(646, 604);
+        Controls.Add(dgvGecmis);
         Controls.Add(lblArac);
         Controls.Add(cmbArac);
         Controls.Add(lblMusteri);
@@ -163,6 +179,8 @@ public partial class Form1:Form
         Name = "Form1";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Araç kiralama masası";
+        Load += Form1_Load;
+        ((System.ComponentModel.ISupportInitialize)dgvGecmis).EndInit();
         ResumeLayout(false);
     }
 }
