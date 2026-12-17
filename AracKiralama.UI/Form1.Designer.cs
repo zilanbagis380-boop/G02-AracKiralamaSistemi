@@ -56,6 +56,7 @@ public partial class Form1:Form
         lblArac.Size = new Size(146, 32);
         lblArac.TabIndex = 0;
         lblArac.Text = "Araç";
+        lblArac.Click += lblArac_Click;
         // 
         // cmbArac
         // 
@@ -163,6 +164,5 @@ public partial class Form1:Form
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Araç kiralama masası";
         ResumeLayout(false);
-        PerformLayout();
     }
 }

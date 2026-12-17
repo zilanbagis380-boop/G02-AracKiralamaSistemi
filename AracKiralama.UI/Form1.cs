@@ -1,6 +1,4 @@
-#nullable disable
 using AracKiralama.BLL;
-
 using AracKiralama.Entities;
 using System;
 using System.Collections.Generic;
@@ -8,89 +6,101 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace AracKiralama.UI;
-
-public partial class Form1 : Form
+namespace AracKiralama.UI
 {
-    public readonly KiralamaManager _kiralamaManager = new KiralamaManager();
-    private readonly List<Arac> _araclar = new List<Arac>();
-    private readonly List<string> _gecmisSatirlari = new List<string>();
-
-    public Form1()
+    public partial class Form1 : Form
     {
-        InitializeComponent();
-        Load += Form1_Load;
-    }
+        private readonly KiralamaManager _kiralamaManager = new();
+        private readonly MusteriManager _musteriManager = new();
+        private readonly List<Arac> _araclar = OrnekAraclar.ListeyiGetir();
+        private readonly List<string> _islemGecmisi = new();
 
-    private void Form1_Load(object sender, EventArgs e)
-    {
-        _araclar.AddRange(OrnekAraclar.ListeyiGetir());
-        cmbArac.DisplayMember = nameof(Arac.Plaka);
-        cmbArac.ValueMember = nameof(Arac.Id);
-        cmbArac.DataSource = _araclar;
-        DurumGuncelle();
-    }
-
-    private void SecimDegisti(object sender, EventArgs e)
-    {
-        DurumGuncelle();
-    }
-
-    private void BtnKirala_Click(object sender, EventArgs e)
-    {
-        var seciliArac = cmbArac.SelectedItem as Arac;
-        if (seciliArac == null) return;
-
-        seciliArac.KiradaMi = true;
-        lblMesaj.Text = $"{seciliArac.Plaka} kiralandı.";
-        _gecmisSatirlari.Add($"{DateTime.Now:HH:mm} - Kirala: {seciliArac.Plaka}");
-        GecmisGuncelle();
-        DurumGuncelle();
-    }
-
-    private void BtnTeslimAl_Click(object sender, EventArgs e)
-    {
-        var seciliArac = cmbArac.SelectedItem as Arac;
-        if (seciliArac == null) return;
-
-        seciliArac.KiradaMi = false;
-        lblMesaj.Text = $"{seciliArac.Plaka} teslim alındı.";
-        _gecmisSatirlari.Add($"{DateTime.Now:HH:mm} - Teslim al: {seciliArac.Plaka}");
-        GecmisGuncelle();
-        DurumGuncelle();
-    }
-
-    private void BtnKaydet_Click(object sender, EventArgs e)
-    {
-        if (dlgKaydet.ShowDialog() == DialogResult.OK)
+        public Form1()
         {
-            File.WriteAllLines(dlgKaydet.FileName, _gecmisSatirlari);
-            lblMesaj.Text = "İşlem geçmişi kaydedildi.";
-        }
-    }
-
-    private void DurumGuncelle()
-    {
-        var seciliArac = cmbArac.SelectedItem as Arac;
-        if (seciliArac == null)
-        {
-            lblDurum.Text = "";
-            return;
+            InitializeComponent();
+            VerileriYukle();
         }
 
-        string durumMetni = seciliArac.KiradaMi ? "Kirada" : "Müsait";
-        lblDurum.Text = $"{seciliArac.Plaka} - {durumMetni}";
-    }
-
-    private void GecmisGuncelle()
-    {
-        if (_gecmisSatirlari.Count == 0)
+        private void VerileriYukle()
         {
-            lblGecmis.Text = "Bu oturumdaki işlemler";
-            return;
+            cmbArac.DataSource = null;
+            cmbArac.DataSource = _araclar;
+            cmbArac.DisplayMember = nameof(Arac.OzetBilgi);
+
+            cmbMusteri.DataSource = null;
+            cmbMusteri.DataSource = _musteriManager.MusterileriGetir();
+            cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
+
+            DurumuGuncelle();
         }
 
-        lblGecmis.Text = "Bu oturumdaki işlemler:\n" + string.Join("\n", _gecmisSatirlari.TakeLast(6));
+        private void DurumuGuncelle()
+        {
+            if (cmbArac.SelectedItem is Arac seciliArac)
+            {
+                lblDurum.Text = seciliArac.KiradaMi
+                    ? $"Durum: KİRADA ({seciliArac.AktifMusteriBilgi})"
+                    : "Durum: MÜSAİT (Kiralanabilir)";
+            }
+        }
+
+        private void SecimDegisti(object sender, EventArgs e)
+        {
+            DurumuGuncelle();
+        }
+
+        private void lblArac_Click(object sender, EventArgs e) { }
+
+        private void BtnKirala_Click(object sender, EventArgs e)
+        {
+            var arac = cmbArac.SelectedItem as Arac;
+            var musteri = cmbMusteri.SelectedItem as Musteri;
+
+            var sonuc = _kiralamaManager.Kirala(arac, musteri, DateTime.Now, 1);
+            lblMesaj.Text = sonuc.Mesaj;
+
+            if (sonuc.Basarili)
+            {
+                _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} -> {musteri!.AdSoyad}");
+                GecmisiGuncelle();
+                DurumuGuncelle();
+            }
+        }
+
+        private void BtnTeslimAl_Click(object sender, EventArgs e)
+        {
+            var arac = cmbArac.SelectedItem as Arac;
+            var sonuc = _kiralamaManager.TeslimAl(arac, _musteriManager.MusterileriGetir(), DateTime.Now.AddDays(1));
+            lblMesaj.Text = sonuc.Mesaj;
+
+            if (sonuc.Basarili)
+            {
+                _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] TESLİM ALINDI: {arac!.Plaka} | {sonuc.Mesaj}");
+                GecmisiGuncelle();
+                DurumuGuncelle();
+            }
+        }
+
+        private void GecmisiGuncelle()
+        {
+            lblGecmis.Text = "Bu oturumdaki işlemler:\n" +
+                             string.Join("\n", _islemGecmisi.TakeLast(6));
+        }
+
+        private void BtnKaydet_Click(object sender, EventArgs e)
+        {
+            if (dlgKaydet.ShowDialog() == DialogResult.OK)
+            {
+                try
+                {
+                    File.WriteAllLines(dlgKaydet.FileName, _islemGecmisi);
+                    lblMesaj.Text = "İşlem geçmişi dosyaya kaydedildi.";
+                }
+                catch (Exception ex)
+                {
+                    lblMesaj.Text = "Dosya kaydedilemedi: " + ex.Message;
+                }
+            }
+        }
     }
 }
-
