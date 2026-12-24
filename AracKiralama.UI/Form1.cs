@@ -168,7 +168,17 @@ namespace AracKiralama.UI
 
         private void Form1_Load(object sender, EventArgs e)
         {
-
+            try
+            {
+                var repo = new AracKiralama.DAL.AracRepository();
+                var liste = repo.Listele();
+                lblMesaj.Text = $"Veritabanı bağlantısı aktif ({liste.Count} araç bulundu).";
+            }
+            catch (Exception)
+            {
+                lblMesaj.Text = "Veritabanına şu an ulaşılamıyor; uygulama yerel verilerle çalışıyor.";
+            }
         }
+
     }
 }

@@ -1,7 +1,7 @@
-﻿using System.Text;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using AracKiralama.DAL;
 using AracKiralama.Entities;
 
 namespace AracKiralama.BLL
@@ -9,6 +9,7 @@ namespace AracKiralama.BLL
     public class KiralamaManager
     {
         private readonly List<Kiralama> _kiralamalar = new List<Kiralama>();
+        private readonly KiralamaRepository _kiralamaRepository = new KiralamaRepository();
         private int _sonrakiKiralamaId = 1;
 
         public IReadOnlyList<Kiralama> Kiralamalar => _kiralamalar.AsReadOnly();
@@ -46,6 +47,19 @@ namespace AracKiralama.BLL
                 gecerliGun);
 
             _kiralamalar.Add(yeniKiralama);
+
+            // Veritabanına kaydetmeyi dene (sunucu kapalıysa program çökmez)
+            try
+            {
+                DateTime bitisTarihi = baslangicTarihi.AddDays(gecerliGun);
+                decimal tahminiToplam = gecerliGun * arac.GunlukUcret;
+                _kiralamaRepository.Ekle(arac.Id, musteri.Id, baslangicTarihi, bitisTarihi, tahminiToplam);
+            }
+            catch (Exception ex)
+            {
+                return (true, $"{arac.Plaka} plakalı araç {musteri.AdSoyad} adına bellekte kiralandı. (Veritabanına yazılamadı: {ex.Message})", yeniKiralama);
+            }
+
             return (true, $"{arac.Plaka} plakalı araç {musteri.AdSoyad} adına kiralandı.", yeniKiralama);
         }
 
@@ -72,11 +86,9 @@ namespace AracKiralama.BLL
             {
                 aktifKiralama.KiralamayiTamamla(bitisTarihi, ilgiliMusteri);
 
-                // Kullanılan gün sayısını hesapla (aynı gün teslim edilse bile en az 1 gün sayılır)
                 int gunSayisi = (int)Math.Ceiling((bitisTarihi - aktifKiralama.BaslangicTarihi).TotalDays);
                 if (gunSayisi < 1) gunSayisi = 1;
 
-                // Kira bedeli, hasar bedeli ve toplam tutarı ayrı ayrı hesapla
                 decimal kiraBedeli = gunSayisi * arac.GunlukUcret;
                 decimal toplamTutar = kiraBedeli + aktifKiralama.HasarBedeli;
 

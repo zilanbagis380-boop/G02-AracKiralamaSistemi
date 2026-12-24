@@ -1,4 +1,5 @@
 ﻿using AracKiralama.BLL;
+using AracKiralama.DAL;
 using AracKiralama.Entities;
 using System;
 using System.Collections.Generic;
@@ -127,12 +128,22 @@ namespace AracKiralama.UI
                 ? _musteriManager.MusterileriGetir().Max(m => m.Id) + 1
                 : 1;
 
-            // Musteri yapıcı metodundaki 5. parametre sırasına göre telefon/boş alan "-" geçildi
             var yeniMusteri = new Musteri(yeniId, adSoyad, "-", ehliyetNo, dtpEhliyetBitis.Value.Date);
             _musteriManager.MusterileriGetir().Add(yeniMusteri);
 
-            lblBilgi.Text = $"Yeni müşteri eklendi: {adSoyad} ({ehliyetNo})";
-            lblBilgi.ForeColor = Color.DarkGreen;
+            // Veritabanına kaydetmeyi dene
+            try
+            {
+                var musteriRepo = new MusteriRepository();
+                musteriRepo.Ekle(adSoyad, "-", ehliyetNo);
+                lblBilgi.Text = $"Yeni müşteri eklendi (DB + Bellek): {adSoyad} ({ehliyetNo})";
+                lblBilgi.ForeColor = Color.DarkGreen;
+            }
+            catch (Exception)
+            {
+                lblBilgi.Text = $"Yeni müşteri belleğe eklendi (DB ulaşılamadı): {adSoyad}";
+                lblBilgi.ForeColor = Color.DarkOrange;
+            }
 
             txtAdSoyad.Clear();
             txtEhliyetNo.Clear();
@@ -164,8 +175,19 @@ namespace AracKiralama.UI
             var yeniArac = new Arac(yeniId, plaka, marka, model, ucret);
             _araclar.Add(yeniArac);
 
-            lblBilgi.Text = $"Yeni araç eklendi: {plaka} - {marka} {model}";
-            lblBilgi.ForeColor = Color.DarkGreen;
+            // Veritabanına kaydetmeyi dene
+            try
+            {
+                var aracRepo = new AracRepository();
+                aracRepo.Ekle(plaka, marka, model, ucret);
+                lblBilgi.Text = $"Yeni araç eklendi (DB + Bellek): {plaka} - {marka} {model}";
+                lblBilgi.ForeColor = Color.DarkGreen;
+            }
+            catch (Exception)
+            {
+                lblBilgi.Text = $"Yeni araç belleğe eklendi (DB ulaşılamadı): {plaka}";
+                lblBilgi.ForeColor = Color.DarkOrange;
+            }
 
             txtPlaka.Clear();
             txtMarka.Clear();
