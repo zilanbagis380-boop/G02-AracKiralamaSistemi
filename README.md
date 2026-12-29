@@ -1,41 +1,40 @@
 # G02 — Araç Kiralama Sistemi
 
+- **Grup Kodu:** G02
 - **Grup Üyeleri:** Ecem Ergün, Zilan Bağış
-- **Ders:** Nesne Yönelimli Programlama (Yönetim Bilişim Sistemleri — 2. Sınıf, Bursa Uludağ Üniversitesi)
-- **Teknolojiler:** C#, .NET, Windows Forms
-- **Mimari Yapı:** Katmanlı Mimari (`Entities`, `DAL`, `BLL`, `UI`)
+- **Ders:** IYZ2209 — Nesne Yönelimli Programlama (2026–2027 Güz)
+- **Bölüm:** Bursa Uludağ Üniversitesi, İnegöl İşletme Fakültesi, Yönetim Bilişim Sistemleri
+- **Teknolojiler:** C#, .NET, Windows Forms, MySQL (`MySqlConnector`)
 
----
+## Projenin Amacı
+Kiralama masasındaki personellerin araç ve müşteri kayıtlarını yönetebilmesi, kiralama/teslim alma süreçlerini takip edebilmesi, hasar bedeli ve toplam tutar hesabı yapabilmesi için geliştirilmiş 4 katmanlı masaüstü uygulamasıdır.
 
-## Uygulamanın Amacı ve Kullanıcısı
+## Katmanlı Mimari
+- **`AracKiralama.Entities`**: Veri modelleri ve OOP sınıfları (`Arac` soyut sınıfı → `EkonomiArac`, `LuksArac`, `Musteri`, `Kiralama`, `HasarSeviyesi`, `KiralamaSonucu`).
+- **`AracKiralama.DAL`**: MySQL veritabanı bağlantısı ve CRUD işlemleri (`VeritabaniBaglantisi`, `AracRepository`, `MusteriRepository`, `KiralamaRepository`).
+- **`AracKiralama.BLL`**: İş kuralları ve doğrulamalar (`AracManager`, `MusteriManager`, `KiralamaManager`).
+- **`AracKiralama.UI`**: Windows Forms ekranları (`Form1`, `YonetimForm`).
 
-Bu masaüstü uygulaması, bir araç kiralama ofisindeki günlük operasyonları (araç filosu yönetimi, müşteri kaydı, araç kiralama ve teslim alma süreçleri) dijital ortamda takip etmek amacıyla geliştirilmiştir. Uygulamayı kiralama ofisi personeli kullanır; müşteriler sisteme giriş yapmaz, yalnızca müşteri kaydı olarak tutulur.
+## Temel İş Kuralları
+- Aynı **Plaka** veya aynı **EhliyetNo** ikinci kez kaydedilemez (`UNIQUE` kısıtı + MySQL `1062` hata yakalama).
+- Kiradaki bir araç ikinci kez kiralanamaz; müsait bir araç teslim alınamaz.
+- Müşterinin ehliyet geçerlilik süresi dolmuşsa kiralama engellenir.
+- Kiralama için en az **2 yıllık ehliyet** şartı kontrol edilir (`IkiYillikEhliyetVarMi`).
+- Teslim alma sırasında personel hasar seviyesini seçer (`Yok`, `Kucuk`, `Orta`, `Buyuk`) ve toplam tutar **gün sayısı × günlük ücret + hasar bedeli** olarak hesaplanır.
+- Tüm SQL sorguları parametreli (`@parametre`) çalıştırılır (SQL Injection koruması).
 
-## Özellikler
+## Kurulum ve Çalıştırma
+1. MySQL sunucunuzda kendi veritabanınızı oluşturun ve `sql/01_Kurulum.sql` betiğini çalıştırın.
+2. `VeritabaniBaglantisi.cs` dosyası güvenlik nedeniyle gerçek bağlantı bilgilerini içermez. Çalıştırmadan önce aşağıdaki ortam değişkenlerini tanımlayın:
+   - `ARAC_DB_SERVER`
+   - `ARAC_DB_PORT`
+   - `ARAC_DB_NAME`
+   - `ARAC_DB_USER`
+   - `ARAC_DB_PASS`
+3. Çözümü Visual Studio'da açın (`G02-AracKiralamaSistemi.slnx`), başlangıç projesi olarak `AracKiralama.UI` seçin ve **F5** ile çalıştırın.
 
-- **Araç Kiralama ve Teslim Alma:** Müsait araçların müşterilere kiralanması, kiradaki araç için çift kiralama engeli ve ehliyet bitiş tarihi kontrolü.
-- **Ücret ve Hasar Hesaplama:** Minimum 1 gün kuralı (`Math.Ceiling`), teslim alırken rastgele hasar seviyesi (`Yok`, `Hafif`, `Orta`, `Agir`) ve hasar bedeli belirlenerek toplam tutarın ayrı ayrı hesaplanması.
-- **Araç ve Müşteri Yönetimi (`YonetimForm`):** Ana ekrandan açılan ikinci form üzerinden çalışma zamanında yeni müşteri ve araç ekleme; pencere kapandığında ana formdaki listelerin otomatik güncellenmesi.
-- **İşlem Geçmişi ve Kayıt:** Yapılan tüm kiralama ve teslim alma işlemlerinin `dgvGecmis` (`DataGridView`) tablosunda saat, işlem, plaka, müşteri, gün, kira bedeli, hasar bedeli ve toplam tutar sütunlarıyla izlenmesi ve `.txt` dosyasına aktarılması.
+## Teslim Dosyaları
+- `sql/01_Kurulum.sql` — Veritabanı kurulum ve örnek veri betiği
+- `docs/Proje_Raporu.pdf` — Proje raporu
+- `docs/Proje_Tanitim.mp4` — Uygulama tanıtım videosu (en fazla 90 sn)
 
-## Proje Mimarisi
-
-Çözüm 4 katmandan oluşmaktadır:
-
-- **`AracKiralama.Entities`**: Ortak veri modelleri ve sabitler (`Arac`, `Musteri`, `Kiralama`, `HasarSeviyesi`, `OrnekAraclar`).
-- **`AracKiralama.DAL`**: Veri erişim katmanı.
-- **`AracKiralama.BLL`**: İş kuralları ve yöneticiler (`KiralamaManager`, `MusteriManager`).
-- **`AracKiralama.UI`**: Kullanıcı arayüzü formları (`Form1`, `YonetimForm`).
-
-> **Not:** Mevcut sürümde veriler bellek içi (in-memory) `List<>` yapılarında tutulmaktadır. Veritabanı (SQL Server) bağlantısı ders kapsamı gereği bu sürüme dahil edilmemiştir.
-
-## UML Diyagramları
-
-Projenin sınıf, katman bağımlılık ve sıra (sequence) diyagramlarına [docs/uml-sinif-diyagrami.md](docs/uml-sinif-diyagrami.md) dosyasından ulaşabilirsiniz.
-
-## Nasıl Çalıştırılır?
-
-1. Depoyu bilgisayarınıza klonlayın veya ZIP olarak indirip çıkarın.
-2. `G02-AracKiralamaSistemi.slnx` dosyasını Visual Studio ile açın.
-3. Başlangıç projesi olarak **`AracKiralama.UI`** seçili olduğundan emin olun.
-4. **`F5`** tuşuna basarak uygulamayı başlatın.
