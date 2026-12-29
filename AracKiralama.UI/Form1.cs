@@ -32,26 +32,44 @@ namespace AracKiralama.UI
 
         private void VerileriYukle()
         {
+            var hataliAdimlar = new List<string>();
+
             try
             {
                 _araclar = _aracManager.AraclariGetir();
-                _musteriler = _musteriManager.MusterileriListele();
-                _kiralamaManager.KiralamalariYenile();
-
                 cmbArac.DataSource = null;
                 cmbArac.DataSource = _araclar;
                 cmbArac.DisplayMember = nameof(Arac.OzetBilgi);
-
-                cmbMusteri.DataSource = null;
-                cmbMusteri.DataSource = _musteriler;
-                cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
-
-                lblMesaj.Text = $"Veritabanı bağlı: {_araclar.Count} araç, {_musteriler.Count} müşteri yüklendi.";
             }
             catch (Exception ex)
             {
-                lblMesaj.Text = "Veritabanına bağlanılamadı: " + ex.Message;
+                hataliAdimlar.Add("Araçlar: " + ex.Message);
             }
+
+            try
+            {
+                _musteriler = _musteriManager.MusterileriListele();
+                cmbMusteri.DataSource = null;
+                cmbMusteri.DataSource = _musteriler;
+                cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
+            }
+            catch (Exception ex)
+            {
+                hataliAdimlar.Add("Müşteriler: " + ex.Message);
+            }
+
+            try
+            {
+                _kiralamaManager.KiralamalariYenile();
+            }
+            catch (Exception ex)
+            {
+                hataliAdimlar.Add("Kiralamalar: " + ex.Message);
+            }
+
+            lblMesaj.Text = hataliAdimlar.Count == 0
+                ? $"Veritabanı bağlı: {_araclar.Count} araç, {_musteriler.Count} müşteri yüklendi."
+                : "Veritabanına bağlanılamadı: " + string.Join(" | ", hataliAdimlar);
 
             DurumuGuncelle();
         }
