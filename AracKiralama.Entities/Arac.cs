@@ -1,6 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
+
 namespace AracKiralama.Entities
 {
     public abstract class Arac
@@ -16,7 +15,8 @@ namespace AracKiralama.Entities
         public bool MusaitMi => !KiradaMi;
         public decimal SonHasarBedeli { get; set; }
 
-        public string OzetBilgi => $"{Plaka} - {Marka} {Model} ({GunlukUcret:0.##} TL/gün)";
+        public abstract string SinifEtiketi { get; }
+        public string OzetBilgi => $"{Plaka} - {Marka} {Model} [{SinifEtiketi}] ({GunlukUcret:0.##} TL/gün)";
 
         protected Arac(int id, string plaka, string marka, string model, decimal gunlukUcret)
         {
@@ -57,6 +57,8 @@ namespace AracKiralama.Entities
         public EkonomiArac(int id, string plaka, string marka, string model, decimal gunlukUcret)
             : base(id, plaka, marka, model, gunlukUcret) { }
 
+        public override string SinifEtiketi => "Ekonomi";
+
         public override string KategoriAciklama()
         {
             return "Ekonomi sınıfı araç.";
@@ -67,6 +69,8 @@ namespace AracKiralama.Entities
     {
         public LuksArac(int id, string plaka, string marka, string model, decimal gunlukUcret)
             : base(id, plaka, marka, model, gunlukUcret) { }
+
+        public override string SinifEtiketi => "Lüks";
 
         public override string KategoriAciklama()
         {

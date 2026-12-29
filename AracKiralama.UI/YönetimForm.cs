@@ -242,6 +242,13 @@ namespace AracKiralama.UI
                 bool guncellendi = _aracManager.AracGuncelle(plaka, marka, model, ucret);
                 lblBilgi.Text = guncellendi ? $"{plaka} güncellendi." : $"{plaka} bulunamadı.";
                 lblBilgi.ForeColor = guncellendi ? Color.DarkGreen : Color.Firebrick;
+
+                if (guncellendi)
+                {
+                    txtPlaka.Clear();
+                    txtMarka.Clear();
+                    txtModel.Clear();
+                }
             }
             catch (Exception ex)
             {
@@ -265,6 +272,13 @@ namespace AracKiralama.UI
                 bool silindi = _aracManager.AracSil(plaka);
                 lblBilgi.Text = silindi ? $"{plaka} silindi." : $"{plaka} bulunamadı.";
                 lblBilgi.ForeColor = silindi ? Color.DarkGreen : Color.Firebrick;
+
+                if (silindi)
+                {
+                    txtPlaka.Clear();
+                    txtMarka.Clear();
+                    txtModel.Clear();
+                }
             }
             catch (Exception ex)
             {

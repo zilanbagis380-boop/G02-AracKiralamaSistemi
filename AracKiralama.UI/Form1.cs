@@ -65,14 +65,24 @@ namespace AracKiralama.UI
             dgvGecmis.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvGecmis.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
-            dgvGecmis.Columns.Add("Saat", "Saat");
-            dgvGecmis.Columns.Add("Islem", "İşlem");
-            dgvGecmis.Columns.Add("Plaka", "Plaka");
-            dgvGecmis.Columns.Add("Musteri", "Müşteri");
-            dgvGecmis.Columns.Add("Gun", "Gün");
-            dgvGecmis.Columns.Add("Kira", "Kira Bedeli");
-            dgvGecmis.Columns.Add("Hasar", "Hasar Bedeli");
-            dgvGecmis.Columns.Add("Toplam", "Toplam Tutar");
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Saat", "Saat"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Islem", "İşlem"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Plaka", "Plaka"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Sinif", "Sınıf"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Musteri", "Müşteri"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Gun", "Gün"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Kira", "Kira Bedeli"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Hasar", "Hasar Bedeli"));
+            dgvGecmis.Columns.Add(YeniMetinKolonu("Toplam", "Toplam Tutar"));
+        }
+
+        private static DataGridViewTextBoxColumn YeniMetinKolonu(string name, string headerText)
+        {
+            return new DataGridViewTextBoxColumn
+            {
+                Name = name,
+                HeaderText = headerText
+            };
         }
 
         private void DurumuGuncelle()
@@ -110,7 +120,7 @@ namespace AracKiralama.UI
 
                 if (sonuc.Basarili)
                 {
-                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} -> {musteri!.AdSoyad} ({gunSayisi} gün)");
+                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} [{arac.SinifEtiketi}] -> {musteri!.AdSoyad} ({gunSayisi} gün)");
                     GecmisiGuncelle();
                     DurumuGuncelle();
 
@@ -118,6 +128,7 @@ namespace AracKiralama.UI
                         DateTime.Now.ToString("HH:mm"),
                         "KİRALANDI",
                         arac.Plaka,
+                        arac.SinifEtiketi,
                         musteri.AdSoyad,
                         $"{gunSayisi} gün",
                         "-",
@@ -152,7 +163,7 @@ namespace AracKiralama.UI
 
                 if (sonuc.Basarili && sonuc.Kayit != null)
                 {
-                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] TESLİM ALINDI: {arac.Plaka} | {sonuc.Mesaj}");
+                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] TESLİM ALINDI: {arac.Plaka} [{arac.SinifEtiketi}] | {sonuc.Mesaj}");
                     GecmisiGuncelle();
                     DurumuGuncelle();
 
@@ -170,6 +181,7 @@ namespace AracKiralama.UI
                         DateTime.Now.ToString("HH:mm"),
                         "TESLİM ALINDI",
                         arac.Plaka,
+                        arac.SinifEtiketi,
                         musteriAdi,
                         $"{gun} gün",
                         $"{kira:0.##} TL",
