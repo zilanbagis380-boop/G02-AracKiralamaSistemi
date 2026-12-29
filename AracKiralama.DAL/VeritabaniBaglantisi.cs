@@ -9,11 +9,11 @@ namespace AracKiralama.DAL
         {
             var builder = new MySqlConnectionStringBuilder
             {
-                Server = "172.21.54.250",
+                Server = "",
                 Port = 30306,
-                Database = "db_132530039",
-                UserID = "132530039",
-                Password = "Deneme123!",
+                Database = "",
+                UserID = "",
+                Password = "",
                 SslMode = MySqlSslMode.None,
                 ConnectionTimeout = 5,
                 DefaultCommandTimeout = 5
