@@ -9,88 +9,158 @@ namespace AracKiralama.DAL
     {
         public List<Musteri> Listele()
         {
-            var musteriler = new List<Musteri>();
-            using var baglanti = VeritabaniBaglantisi.BaglantiAl();
-            baglanti.Open();
-
-            const string sql = @"SELECT MusteriId, AdSoyad, Telefon, EhliyetYili, EhliyetNo, EhliyetSonTarihi, ToplamHasarBorcu
-                                 FROM Musteriler
-                                 ORDER BY MusteriId;";
-
-            using var komut = new MySqlCommand(sql, baglanti);
-            using var okuyucu = komut.ExecuteReader();
-
-            while (okuyucu.Read())
-            {
-                int id = okuyucu.GetInt32(0);
-                string adSoyad = okuyucu.GetString(1);
-                string telefon = okuyucu.IsDBNull(2) ? "-" : okuyucu.GetString(2);
-                int ehliyetYili = okuyucu.GetInt32(3);
-                string ehliyetNo = okuyucu.IsDBNull(4) ? "-" : okuyucu.GetString(4);
-                DateTime ehliyetSon = okuyucu.IsDBNull(5)
-                    ? DateTime.Today.AddYears(1)
-                    : okuyucu.GetDateTime(5);
-                decimal borc = okuyucu.GetDecimal(6);
-
-                var musteri = new Musteri(id, adSoyad, telefon, ehliyetNo, ehliyetSon)
-                {
-                    EhliyetVerilisTarihi = new DateTime(ehliyetYili, 1, 1)
-                };
-                musteri.HasarBedeliEkle(borc);
-                musteriler.Add(musteri);
-            }
-
-            return musteriler;
+            return MusterileriListele();
         }
 
-        public bool Ekle(string adSoyad, string telefon, string ehliyetNo, DateTime ehliyetSonTarihi, int ehliyetYili)
+        public List<Musteri> MusterileriListele()
         {
-            using var baglanti = VeritabaniBaglantisi.BaglantiAl();
-            baglanti.Open();
+            var liste = new List<Musteri>();
+            const string sql = @"
+                SELECT id, ad_soyad, telefon, ehliyet_no, ehliyet_son_tarihi, ehliyet_verilis_tarihi, toplam_hasar_borcu
+                FROM Musteriler
+                ORDER BY ad_soyad;";
 
-            const string sql = @"INSERT INTO Musteriler (AdSoyad, Telefon, EhliyetYili, EhliyetNo, EhliyetSonTarihi, ToplamHasarBorcu)
-                                 VALUES (@adSoyad, @telefon, @ehliyetYili, @ehliyetNo, @ehliyetSonTarihi, 0);";
+            using var conn = VeritabaniBaglantisi.BaglantiAl();
+            conn.Open();
 
-            using var komut = new MySqlCommand(sql, baglanti);
-            komut.Parameters.AddWithValue("@adSoyad", adSoyad.Trim());
-            komut.Parameters.AddWithValue("@telefon", telefon.Trim());
-            komut.Parameters.AddWithValue("@ehliyetYili", ehliyetYili);
-            komut.Parameters.AddWithValue("@ehliyetNo", ehliyetNo.Trim().ToUpperInvariant());
-            komut.Parameters.AddWithValue("@ehliyetSonTarihi", ehliyetSonTarihi.Date);
+            using var cmd = new MySqlCommand(sql, conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                var musteri = new Musteri(
+                    reader.GetInt32("id"),
+                    reader.GetString("ad_soyad"),
+                    reader.IsDBNull(reader.GetOrdinal("telefon")) ? "-" : reader.GetString("telefon"),
+                    reader.IsDBNull(reader.GetOrdinal("ehliyet_no")) ? "-" : reader.GetString("ehliyet_no"),
+                    reader.IsDBNull(reader.GetOrdinal("ehliyet_son_tarihi")) ? DateTime.Today.AddYears(1) : reader.GetDateTime("ehliyet_son_tarihi"));
+
+                if (!reader.IsDBNull(reader.GetOrdinal("ehliyet_verilis_tarihi")))
+                    musteri.EhliyetVerilisTarihi = reader.GetDateTime("ehliyet_verilis_tarihi");
+
+                if (!reader.IsDBNull(reader.GetOrdinal("toplam_hasar_borcu")))
+                    musteri.HasarBedeliEkle(reader.GetDecimal("toplam_hasar_borcu"));
+
+                liste.Add(musteri);
+            }
+
+            return liste;
+        }
+
+        public bool Ekle(Musteri musteri)
+        {
+            return MusteriEkle(musteri, out _);
+        }
+
+        public bool MusteriEkle(Musteri musteri, out string hata)
+        {
+            hata = string.Empty;
+            const string sql = @"
+                INSERT INTO Musteriler
+                    (ad_soyad, telefon, ehliyet_no, ehliyet_son_tarihi, ehliyet_verilis_tarihi, toplam_hasar_borcu)
+                VALUES
+                    (@adSoyad, @telefon, @ehliyetNo, @ehliyetSonTarihi, @ehliyetVerilisTarihi, @hasarBorcu);";
 
             try
             {
-                return komut.ExecuteNonQuery() == 1;
+                using var conn = VeritabaniBaglantisi.BaglantiAl();
+                conn.Open();
+
+                using var cmd = new MySqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@adSoyad", musteri.AdSoyad);
+                cmd.Parameters.AddWithValue("@telefon", musteri.Telefon);
+                cmd.Parameters.AddWithValue("@ehliyetNo", musteri.EhliyetNo);
+                cmd.Parameters.AddWithValue("@ehliyetSonTarihi", musteri.EhliyetSonTarihi.Date);
+                cmd.Parameters.AddWithValue("@ehliyetVerilisTarihi", musteri.EhliyetVerilisTarihi.Date);
+                cmd.Parameters.AddWithValue("@hasarBorcu", musteri.ToplamHasarBorcu);
+
+                return cmd.ExecuteNonQuery() > 0;
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
+                hata = "Bu ehliyet numarası zaten kayıtlı.";
                 return false;
             }
         }
 
-        public bool HasarBorcuGuncelle(int musteriId, decimal toplamBorc)
+        public bool Guncelle(Musteri musteri)
         {
-            using var baglanti = VeritabaniBaglantisi.BaglantiAl();
-            baglanti.Open();
-
-            const string sql = "UPDATE Musteriler SET ToplamHasarBorcu = @borc WHERE MusteriId = @musteriId;";
-            using var komut = new MySqlCommand(sql, baglanti);
-            komut.Parameters.AddWithValue("@borc", toplamBorc);
-            komut.Parameters.AddWithValue("@musteriId", musteriId);
-
-            return komut.ExecuteNonQuery() == 1;
+            return MusteriGuncelle(musteri, out _);
         }
 
-        public bool Sil(string ehliyetNo)
+        public bool MusteriGuncelle(Musteri musteri, out string hata)
         {
-            using var baglanti = VeritabaniBaglantisi.BaglantiAl();
-            baglanti.Open();
+            hata = string.Empty;
+            const string sql = @"
+                UPDATE Musteriler
+                SET ad_soyad = @adSoyad,
+                    telefon = @telefon,
+                    ehliyet_no = @ehliyetNo,
+                    ehliyet_son_tarihi = @ehliyetSonTarihi,
+                    ehliyet_verilis_tarihi = @ehliyetVerilisTarihi
+                WHERE id = @id;";
 
-            const string sql = "DELETE FROM Musteriler WHERE EhliyetNo = @ehliyetNo;";
-            using var komut = new MySqlCommand(sql, baglanti);
-            komut.Parameters.AddWithValue("@ehliyetNo", ehliyetNo.Trim().ToUpperInvariant());
+            try
+            {
+                using var conn = VeritabaniBaglantisi.BaglantiAl();
+                conn.Open();
 
-            return komut.ExecuteNonQuery() == 1;
+                using var cmd = new MySqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@id", musteri.Id);
+                cmd.Parameters.AddWithValue("@adSoyad", musteri.AdSoyad);
+                cmd.Parameters.AddWithValue("@telefon", musteri.Telefon);
+                cmd.Parameters.AddWithValue("@ehliyetNo", musteri.EhliyetNo);
+                cmd.Parameters.AddWithValue("@ehliyetSonTarihi", musteri.EhliyetSonTarihi.Date);
+                cmd.Parameters.AddWithValue("@ehliyetVerilisTarihi", musteri.EhliyetVerilisTarihi.Date);
+
+                return cmd.ExecuteNonQuery() > 0;
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                hata = "Bu ehliyet numarası başka bir müşteride kayıtlı.";
+                return false;
+            }
+        }
+
+        public bool Sil(int id)
+        {
+            return MusteriSil(id, out _);
+        }
+
+        public bool MusteriSil(int id, out string hata)
+        {
+            hata = string.Empty;
+            const string sql = "DELETE FROM Musteriler WHERE id = @id;";
+
+            try
+            {
+                using var conn = VeritabaniBaglantisi.BaglantiAl();
+                conn.Open();
+
+                using var cmd = new MySqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@id", id);
+                return cmd.ExecuteNonQuery() > 0;
+            }
+            catch (MySqlException ex) when (ex.Number == 1451)
+            {
+                hata = "Bu müşteriye ait kiralama kaydı bulunduğu için silinemez.";
+                return false;
+            }
+        }
+
+        public bool HasarBorcuGuncelle(int musteriId, decimal yeniToplamBorc)
+        {
+            const string sql = @"
+                UPDATE Musteriler
+                SET toplam_hasar_borcu = @borc
+                WHERE id = @id;";
+
+            using var conn = VeritabaniBaglantisi.BaglantiAl();
+            conn.Open();
+
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", musteriId);
+            cmd.Parameters.AddWithValue("@borc", yeniToplamBorc);
+            return cmd.ExecuteNonQuery() > 0;
         }
     }
 }

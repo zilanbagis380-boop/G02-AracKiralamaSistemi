@@ -35,7 +35,7 @@ namespace AracKiralama.UI
             try
             {
                 _araclar = _aracManager.AraclariGetir();
-                _musteriler = _musteriManager.MusterileriGetir();
+                _musteriler = _musteriManager.MusterileriListele();
                 _kiralamaManager.KiralamalariYenile();
 
                 cmbArac.DataSource = null;
