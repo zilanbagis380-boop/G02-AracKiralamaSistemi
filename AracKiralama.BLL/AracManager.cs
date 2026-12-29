@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
-using AracKiralama.DAL;
+﻿using AracKiralama.DAL;
 using AracKiralama.Entities;
+
+
 
 namespace AracKiralama.BLL
 {

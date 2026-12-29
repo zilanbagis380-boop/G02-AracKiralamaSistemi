@@ -7,11 +7,11 @@ namespace AracKiralama.DAL
     {
         public static MySqlConnection BaglantiAl()
         {
-            string sunucu = Environment.GetEnvironmentVariable("ARAC_DB_SERVER") ?? "SUNUCU ADRESI";
+            string sunucu = Environment.GetEnvironmentVariable("ARAC_DB_SERVER") ?? "SUNUCU_ADRESİ";
             string portMetni = Environment.GetEnvironmentVariable("ARAC_DB_PORT") ?? "3306";
             uint port = uint.TryParse(portMetni, out uint p) ? p : 3306;
-            string veritabani = Environment.GetEnvironmentVariable("ARAC_DB_NAME") ?? "VERITABANI_ADI";
-            string kullanici = Environment.GetEnvironmentVariable("ARAC_DB_USER") ?? "KULLANICI_ADI";
+            string veritabani = Environment.GetEnvironmentVariable("ARAC_DB_NAME") ?? "VERİ_TABANI";
+            string kullanici = Environment.GetEnvironmentVariable("ARAC_DB_USER") ?? "KULLANICI ADI";
             string parola = Environment.GetEnvironmentVariable("ARAC_DB_PASS") ?? "PAROLA";
 
             var ayar = new MySqlConnectionStringBuilder
