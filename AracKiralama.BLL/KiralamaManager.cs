@@ -8,101 +8,106 @@ namespace AracKiralama.BLL
 {
     public class KiralamaManager
     {
-        private readonly List<Kiralama> _kiralamalar = new List<Kiralama>();
-        private readonly KiralamaRepository _kiralamaRepository = new KiralamaRepository();
-        private int _sonrakiKiralamaId = 1;
+        private readonly KiralamaRepository _kiralamaRepo = new();
+        private readonly AracRepository _aracRepo = new();
+        private readonly MusteriRepository _musteriRepo = new();
+        private List<Kiralama> _kiralamalar = new();
+
+        public KiralamaManager()
+        {
+            KiralamalariYenile();
+        }
+
+        public void KiralamalariYenile()
+        {
+            _kiralamalar = _kiralamaRepo.Listele();
+        }
 
         public IReadOnlyList<Kiralama> Kiralamalar => _kiralamalar.AsReadOnly();
 
-        public (bool Basarili, string Mesaj, Kiralama? Kayit) Kirala(
+        public KiralamaSonucu Kirala(
             Arac? arac,
             Musteri? musteri,
             DateTime baslangicTarihi,
             int gunSayisi = 1)
         {
             if (arac == null)
-                return (false, "Lütfen bir araç seçin.", null);
+                return new KiralamaSonucu(false, "Lütfen bir araç seçin.");
 
             if (musteri == null)
-                return (false, "Geçerli bir müşteri seçin.", null);
+                return new KiralamaSonucu(false, "Geçerli bir müşteri seçin.");
 
             if (arac.KiradaMi)
-                return (false, $"{arac.Plaka} plakalı araç şu an zaten kirada.", null);
+                return new KiralamaSonucu(false, $"{arac.Plaka} plakalı araç şu an zaten kirada.");
 
             if (!musteri.EhliyetGecerliMi)
-                return (false, $"Müşterinin ehliyet süresi dolmuş; kiralama yapılamaz.", null);
+                return new KiralamaSonucu(false, "Müşterinin ehliyet süresi dolmuş; kiralama yapılamaz.");
+
+            if (!musteri.IkiYillikEhliyetVarMi(baslangicTarihi))
+                return new KiralamaSonucu(false, "Kiralama için en az 2 yıllık ehliyet gerekir.");
 
             int gecerliGun = gunSayisi > 0 ? gunSayisi : 1;
-            string musteriOzeti = $"{musteri.AdSoyad} ({musteri.EhliyetNo})";
+            DateTime bitisTarihi = baslangicTarihi.AddDays(gecerliGun);
+            decimal tahminiToplam = gecerliGun * arac.GunlukUcret;
 
-            if (!arac.KirayaVer(musteriOzeti))
-                return (false, "Araç kiraya verilemedi.", null);
+            int yeniId = _kiralamaRepo.Ekle(arac.Id, musteri.Id, baslangicTarihi, bitisTarihi, arac.GunlukUcret, tahminiToplam);
+            _aracRepo.MusaitlikGuncelle(arac.Id, false);
 
-            var yeniKiralama = new Kiralama(
-                _sonrakiKiralamaId++,
-                arac.Id,
-                musteri.Id,
-                baslangicTarihi,
-                arac.GunlukUcret,
-                gecerliGun);
-
+            arac.KirayaVer($"{musteri.AdSoyad} ({musteri.EhliyetNo})");
+            var yeniKiralama = new Kiralama(yeniId, arac.Id, musteri.Id, baslangicTarihi, arac.GunlukUcret, gecerliGun);
+            yeniKiralama.BitisTarihi = bitisTarihi;
             _kiralamalar.Add(yeniKiralama);
 
-            // Veritabanına kaydetmeyi dene (sunucu kapalıysa program çökmez)
-            try
-            {
-                DateTime bitisTarihi = baslangicTarihi.AddDays(gecerliGun);
-                decimal tahminiToplam = gecerliGun * arac.GunlukUcret;
-                _kiralamaRepository.Ekle(arac.Id, musteri.Id, baslangicTarihi, bitisTarihi, tahminiToplam);
-            }
-            catch (Exception ex)
-            {
-                return (true, $"{arac.Plaka} plakalı araç {musteri.AdSoyad} adına bellekte kiralandı. (Veritabanına yazılamadı: {ex.Message})", yeniKiralama);
-            }
-
-            return (true, $"{arac.Plaka} plakalı araç {musteri.AdSoyad} adına kiralandı.", yeniKiralama);
+            return new KiralamaSonucu(true, $"{arac.Plaka} plakalı araç {musteri.AdSoyad} adına {gecerliGun} günlüğüne kiralandı.", yeniKiralama);
         }
 
-        public (bool Basarili, string Mesaj, Kiralama? Kayit) TeslimAl(
+        public KiralamaSonucu TeslimAl(
             Arac? arac,
             List<Musteri> musteriler,
-            DateTime bitisTarihi)
+            DateTime bitisTarihi,
+            HasarSeviyesi hasarSeviyesi)
         {
             if (arac == null)
-                return (false, "Lütfen teslim alınacak aracı seçin.", null);
+                return new KiralamaSonucu(false, "Lütfen teslim alınacak aracı seçin.");
 
             if (!arac.KiradaMi)
-                return (false, $"{arac.Plaka} plakalı araç zaten müsait (kirada değil).", null);
+                return new KiralamaSonucu(false, $"{arac.Plaka} plakalı araç zaten müsait.");
 
             var aktifKiralama = _kiralamalar.LastOrDefault(k => k.AracId == arac.Id && k.AktifMi);
-            var ilgiliMusteri = aktifKiralama != null
-                ? musteriler.FirstOrDefault(m => m.Id == aktifKiralama.MusteriId)
-                : null;
+            if (aktifKiralama == null)
+                return new KiralamaSonucu(false, "Bu araç için aktif kiralama kaydı bulunamadı.");
 
-            if (!arac.TeslimAl())
-                return (false, "Araç teslim alınamadı.", null);
+            var ilgiliMusteri = musteriler.FirstOrDefault(m => m.Id == aktifKiralama.MusteriId);
 
-            if (aktifKiralama != null)
+            DateTime hesapBitis = aktifKiralama.BitisTarihi.HasValue && aktifKiralama.BitisTarihi.Value > bitisTarihi
+                ? aktifKiralama.BitisTarihi.Value
+                : bitisTarihi;
+
+            aktifKiralama.KiralamayiTamamla(hesapBitis, hasarSeviyesi, ilgiliMusteri);
+            arac.TeslimAl();
+
+            _kiralamaRepo.TeslimAlGuncelle(
+                aktifKiralama.Id,
+                aktifKiralama.BitisTarihi!.Value,
+                aktifKiralama.ToplamTutar,
+                aktifKiralama.HasarSeviyesi,
+                aktifKiralama.HasarBedeli);
+
+            _aracRepo.MusaitlikGuncelle(arac.Id, true);
+
+            if (ilgiliMusteri != null && aktifKiralama.HasarBedeli > 0)
             {
-                aktifKiralama.KiralamayiTamamla(bitisTarihi, ilgiliMusteri);
-
-                int gunSayisi = (int)Math.Ceiling((bitisTarihi - aktifKiralama.BaslangicTarihi).TotalDays);
-                if (gunSayisi < 1) gunSayisi = 1;
-
-                decimal kiraBedeli = gunSayisi * arac.GunlukUcret;
-                decimal toplamTutar = kiraBedeli + aktifKiralama.HasarBedeli;
-
-                string hasarBilgisi = aktifKiralama.HasarBedeli > 0
-                    ? $"Hasar ({aktifKiralama.HasarSeviyesi}): {aktifKiralama.HasarBedeli:0.##} TL"
-                    : "Hasar: Yok (0 TL)";
-
-                string teslimEden = ilgiliMusteri != null ? ilgiliMusteri.AdSoyad : "Bilinmeyen";
-                string mesaj = $"{arac.Plaka} ({teslimEden}) teslim alındı. {gunSayisi} gün x {arac.GunlukUcret:0.##} TL = Kira: {kiraBedeli:0.##} TL | {hasarBilgisi} | Toplam: {toplamTutar:0.##} TL.";
-
-                return (true, mesaj, aktifKiralama);
+                _musteriRepo.HasarBorcuGuncelle(ilgiliMusteri.Id, ilgiliMusteri.ToplamHasarBorcu);
             }
 
-            return (true, $"{arac.Plaka} teslim alındı.", null);
+            int gunSayisi = (aktifKiralama.BitisTarihi.Value.Date - aktifKiralama.BaslangicTarihi.Date).Days;
+            if (gunSayisi < 1) gunSayisi = 1;
+
+            decimal kiraBedeli = gunSayisi * aktifKiralama.GunlukUcret;
+            string teslimEden = ilgiliMusteri != null ? ilgiliMusteri.AdSoyad : "Bilinmeyen";
+            string mesaj = $"{arac.Plaka} ({teslimEden}) teslim alındı. {gunSayisi} gün Kira: {kiraBedeli:0.##} TL | Hasar ({hasarSeviyesi}): {aktifKiralama.HasarBedeli:0.##} TL | Toplam: {aktifKiralama.ToplamTutar:0.##} TL.";
+
+            return new KiralamaSonucu(true, mesaj, aktifKiralama);
         }
     }
 }

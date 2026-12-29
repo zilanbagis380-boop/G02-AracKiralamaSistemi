@@ -1,31 +1,39 @@
-﻿using MySqlConnector;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System;
+using MySqlConnector;
 
 namespace AracKiralama.DAL
 {
-    
-       
-    
-        public static class VeritabaniBaglantisi
+    public static class VeritabaniBaglantisi
+    {
+        public static MySqlConnection BaglantiAl()
         {
-            private static readonly string ConnectionString =
-                "Server=172.21.54.250;Port=30306;Database=db_132530039;Uid=132530039;Pwd=Deneme123!;Default Command Timeout=30;";
+            string sunucu = Environment.GetEnvironmentVariable("ARAC_DB_SERVER") ?? "SUNUCU_ADRESİ";
+            string portMetni = Environment.GetEnvironmentVariable("ARAC_DB_PORT") ?? "3306";
+            uint port = uint.TryParse(portMetni, out uint p) ? p : 3306;
+            string veritabani = Environment.GetEnvironmentVariable("ARAC_DB_NAME") ?? "VERITABANI_ADI";
+            string kullanici = Environment.GetEnvironmentVariable("ARAC_DB_USER") ?? "KULLANICI_ADI";
+            string parola = Environment.GetEnvironmentVariable("ARAC_DB_PASS") ?? "PAROLA";
 
-            public static MySqlConnection BaglantiAl()
+            var ayar = new MySqlConnectionStringBuilder
             {
-                return new MySqlConnection(ConnectionString);
-            }
+                Server = sunucu,
+                Port = port,
+                Database = veritabani,
+                UserID = kullanici,
+                Password = parola,
+                SslMode = MySqlSslMode.None,
+                ConnectionTimeout = 5,
+                DefaultCommandTimeout = 5
+            };
 
-            public static bool BaglantiyiSina()
-            {
-                using var baglanti = BaglantiAl();
-                baglanti.Open();
-                return true;
-            }
+            return new MySqlConnection(ayar.ConnectionString);
+        }
+
+        public static bool BaglantiyiSina()
+        {
+            using var baglanti = BaglantiAl();
+            baglanti.Open();
+            return true;
         }
     }
-
-
-
+}

@@ -1,22 +1,20 @@
-﻿using AracKiralama.BLL;
-using AracKiralama.DAL;
-using AracKiralama.Entities;
-using System;
-using System.Collections.Generic;
+﻿using System;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
+using AracKiralama.BLL;
 
 namespace AracKiralama.UI
 {
     public partial class YonetimForm : Form
     {
         private readonly MusteriManager _musteriManager;
-        private readonly List<Arac> _araclar;
+        private readonly AracManager _aracManager;
 
         // Müşteri kontrolleri
         private TextBox txtAdSoyad = null!;
+        private TextBox txtTelefon = null!;
         private TextBox txtEhliyetNo = null!;
+        private NumericUpDown numEhliyetYili = null!;
         private DateTimePicker dtpEhliyetBitis = null!;
         private Button btnMusteriEkle = null!;
 
@@ -29,10 +27,10 @@ namespace AracKiralama.UI
 
         private Label lblBilgi = null!;
 
-        public YonetimForm(MusteriManager musteriManager, List<Arac> araclar)
+        public YonetimForm(MusteriManager musteriManager, AracManager aracManager)
         {
             _musteriManager = musteriManager;
-            _araclar = araclar;
+            _aracManager = aracManager;
 
             ArayuzuOlustur();
         }
@@ -40,7 +38,7 @@ namespace AracKiralama.UI
         private void ArayuzuOlustur()
         {
             Text = "Araç ve Müşteri Yönetimi";
-            Size = new Size(560, 380);
+            Size = new Size(560, 440);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -51,58 +49,94 @@ namespace AracKiralama.UI
             {
                 Text = "Yeni Müşteri Ekle",
                 Location = new Point(20, 20),
-                Size = new Size(245, 255)
+                Size = new Size(245, 325)
             };
 
-            grpMusteri.Controls.Add(new Label { Text = "Ad Soyad:", Location = new Point(15, 30), AutoSize = true });
-            txtAdSoyad = new TextBox { Location = new Point(15, 52), Width = 210 };
+            grpMusteri.Controls.Add(new Label { Text = "Ad Soyad:", Location = new Point(15, 28), AutoSize = true });
+            txtAdSoyad = new TextBox { Location = new Point(15, 48), Width = 210 };
             grpMusteri.Controls.Add(txtAdSoyad);
 
-            grpMusteri.Controls.Add(new Label { Text = "Ehliyet No:", Location = new Point(15, 88), AutoSize = true });
-            txtEhliyetNo = new TextBox { Location = new Point(15, 110), Width = 210 };
+            grpMusteri.Controls.Add(new Label { Text = "Telefon:", Location = new Point(15, 80), AutoSize = true });
+            txtTelefon = new TextBox { Location = new Point(15, 100), Width = 210 };
+            grpMusteri.Controls.Add(txtTelefon);
+
+            grpMusteri.Controls.Add(new Label { Text = "Ehliyet No:", Location = new Point(15, 132), AutoSize = true });
+            txtEhliyetNo = new TextBox { Location = new Point(15, 152), Width = 210 };
             grpMusteri.Controls.Add(txtEhliyetNo);
 
-            grpMusteri.Controls.Add(new Label { Text = "Ehliyet Bitiş Tarihi:", Location = new Point(15, 146), AutoSize = true });
-            dtpEhliyetBitis = new DateTimePicker { Location = new Point(15, 168), Width = 210, Format = DateTimePickerFormat.Short, Value = DateTime.Today.AddYears(2) };
+            grpMusteri.Controls.Add(new Label { Text = "Ehliyet Alış Yılı:", Location = new Point(15, 184), AutoSize = true });
+            numEhliyetYili = new NumericUpDown
+            {
+                Location = new Point(15, 204),
+                Width = 95,
+                Minimum = 1970,
+                Maximum = DateTime.Today.Year,
+                Value = DateTime.Today.Year - 3
+            };
+            grpMusteri.Controls.Add(numEhliyetYili);
+
+            grpMusteri.Controls.Add(new Label { Text = "Bitiş Tarihi:", Location = new Point(120, 184), AutoSize = true });
+            dtpEhliyetBitis = new DateTimePicker
+            {
+                Location = new Point(120, 204),
+                Width = 105,
+                Format = DateTimePickerFormat.Short,
+                Value = DateTime.Today.AddYears(5)
+            };
             grpMusteri.Controls.Add(dtpEhliyetBitis);
 
-            btnMusteriEkle = new Button { Text = "Müşteri Ekle", Location = new Point(15, 205), Size = new Size(210, 35) };
+            btnMusteriEkle = new Button { Text = "Müşteri Ekle", Location = new Point(15, 260), Size = new Size(210, 38) };
             btnMusteriEkle.Click += BtnMusteriEkle_Click;
             grpMusteri.Controls.Add(btnMusteriEkle);
 
             // --- SAĞ TARAF: YENİ ARAÇ ---
             var grpArac = new GroupBox
             {
-                Text = "Yeni Araç Ekle",
+                Text = "Araç Yönetimi",
                 Location = new Point(280, 20),
-                Size = new Size(245, 255)
+                Size = new Size(245, 325)
             };
 
-            grpArac.Controls.Add(new Label { Text = "Plaka:", Location = new Point(15, 30), AutoSize = true });
-            txtPlaka = new TextBox { Location = new Point(15, 52), Width = 210 };
+            grpArac.Controls.Add(new Label { Text = "Plaka:", Location = new Point(15, 28), AutoSize = true });
+            txtPlaka = new TextBox { Location = new Point(15, 48), Width = 210 };
             grpArac.Controls.Add(txtPlaka);
 
-            grpArac.Controls.Add(new Label { Text = "Marka:", Location = new Point(15, 88), AutoSize = true });
-            txtMarka = new TextBox { Location = new Point(15, 110), Width = 98 };
+            grpArac.Controls.Add(new Label { Text = "Marka:", Location = new Point(15, 80), AutoSize = true });
+            txtMarka = new TextBox { Location = new Point(15, 100), Width = 98 };
             grpArac.Controls.Add(txtMarka);
 
-            grpArac.Controls.Add(new Label { Text = "Model:", Location = new Point(125, 88), AutoSize = true });
-            txtModel = new TextBox { Location = new Point(125, 110), Width = 100 };
+            grpArac.Controls.Add(new Label { Text = "Model:", Location = new Point(125, 80), AutoSize = true });
+            txtModel = new TextBox { Location = new Point(125, 100), Width = 100 };
             grpArac.Controls.Add(txtModel);
 
-            grpArac.Controls.Add(new Label { Text = "Günlük Ücret (TL):", Location = new Point(15, 146), AutoSize = true });
-            numGunlukUcret = new NumericUpDown { Location = new Point(15, 168), Width = 210, Minimum = 500, Maximum = 50000, Increment = 100, Value = 1500 };
+            grpArac.Controls.Add(new Label { Text = "Günlük Ücret (TL):", Location = new Point(15, 132), AutoSize = true });
+            numGunlukUcret = new NumericUpDown
+            {
+                Location = new Point(15, 152),
+                Width = 210,
+                Minimum = 500,
+                Maximum = 50000,
+                Increment = 100,
+                Value = 1500
+            };
             grpArac.Controls.Add(numGunlukUcret);
 
-            btnAracEkle = new Button { Text = "Araç Ekle", Location = new Point(15, 205), Size = new Size(210, 35) };
+            var btnAracGuncelle = new Button { Text = "Güncelle", Location = new Point(15, 205), Size = new Size(100, 35) };
+            btnAracGuncelle.Click += BtnAracGuncelle_Click;
+            grpArac.Controls.Add(btnAracGuncelle);
+
+            var btnAracSil = new Button { Text = "Araç Sil", Location = new Point(125, 205), Size = new Size(100, 35) };
+            btnAracSil.Click += BtnAracSil_Click;
+            grpArac.Controls.Add(btnAracSil);
+
+            btnAracEkle = new Button { Text = "Araç Ekle", Location = new Point(15, 260), Size = new Size(210, 38) };
             btnAracEkle.Click += BtnAracEkle_Click;
             grpArac.Controls.Add(btnAracEkle);
 
-            // Alt bilgi etiketi
             lblBilgi = new Label
             {
                 Text = "Yeni kayıt ekledikten sonra pencereyi kapatıp ana ekrana dönebilirsiniz.",
-                Location = new Point(20, 290),
+                Location = new Point(20, 358),
                 Size = new Size(505, 35),
                 ForeColor = Color.DarkSlateGray
             };
@@ -115,7 +149,8 @@ namespace AracKiralama.UI
         private void BtnMusteriEkle_Click(object? sender, EventArgs e)
         {
             string adSoyad = txtAdSoyad.Text.Trim();
-            string ehliyetNo = txtEhliyetNo.Text.Trim();
+            string telefon = string.IsNullOrWhiteSpace(txtTelefon.Text) ? "-" : txtTelefon.Text.Trim();
+            string ehliyetNo = txtEhliyetNo.Text.Trim().ToUpperInvariant();
 
             if (string.IsNullOrWhiteSpace(adSoyad) || string.IsNullOrWhiteSpace(ehliyetNo))
             {
@@ -124,34 +159,35 @@ namespace AracKiralama.UI
                 return;
             }
 
-            int yeniId = _musteriManager.MusterileriGetir().Count > 0
-                ? _musteriManager.MusterileriGetir().Max(m => m.Id) + 1
-                : 1;
-
-            var yeniMusteri = new Musteri(yeniId, adSoyad, "-", ehliyetNo, dtpEhliyetBitis.Value.Date);
-            _musteriManager.MusterileriGetir().Add(yeniMusteri);
-
-            // Veritabanına kaydetmeyi dene
             try
             {
-                var musteriRepo = new MusteriRepository();
-                musteriRepo.Ekle(adSoyad, "-", ehliyetNo);
-                lblBilgi.Text = $"Yeni müşteri eklendi (DB + Bellek): {adSoyad} ({ehliyetNo})";
-                lblBilgi.ForeColor = Color.DarkGreen;
-            }
-            catch (Exception)
-            {
-                lblBilgi.Text = $"Yeni müşteri belleğe eklendi (DB ulaşılamadı): {adSoyad}";
-                lblBilgi.ForeColor = Color.DarkOrange;
-            }
+                bool eklendi = _musteriManager.MusteriEkle(
+                    adSoyad, telefon, ehliyetNo, dtpEhliyetBitis.Value.Date, (int)numEhliyetYili.Value);
 
-            txtAdSoyad.Clear();
-            txtEhliyetNo.Clear();
+                if (eklendi)
+                {
+                    lblBilgi.Text = $"Müşteri veritabanına eklendi: {adSoyad} ({ehliyetNo})";
+                    lblBilgi.ForeColor = Color.DarkGreen;
+                    txtAdSoyad.Clear();
+                    txtTelefon.Clear();
+                    txtEhliyetNo.Clear();
+                }
+                else
+                {
+                    lblBilgi.Text = "Bu ehliyet numarası zaten kayıtlı!";
+                    lblBilgi.ForeColor = Color.Firebrick;
+                }
+            }
+            catch (Exception ex)
+            {
+                lblBilgi.Text = "Veritabanı hatası: " + ex.Message;
+                lblBilgi.ForeColor = Color.Firebrick;
+            }
         }
 
         private void BtnAracEkle_Click(object? sender, EventArgs e)
         {
-            string plaka = txtPlaka.Text.Trim().ToUpper();
+            string plaka = txtPlaka.Text.Trim().ToUpperInvariant();
             string marka = txtMarka.Text.Trim();
             string model = txtModel.Text.Trim();
             decimal ucret = numGunlukUcret.Value;
@@ -163,35 +199,78 @@ namespace AracKiralama.UI
                 return;
             }
 
-            if (_araclar.Any(a => a.Plaka.Equals(plaka, StringComparison.OrdinalIgnoreCase)))
+            try
             {
-                lblBilgi.Text = $"{plaka} plakalı araç sistemde zaten kayıtlı!";
+                bool eklendi = _aracManager.AracEkle(plaka, marka, model, ucret);
+                if (eklendi)
+                {
+                    lblBilgi.Text = $"Araç veritabanına eklendi: {plaka} - {marka} {model}";
+                    lblBilgi.ForeColor = Color.DarkGreen;
+                    txtPlaka.Clear();
+                    txtMarka.Clear();
+                    txtModel.Clear();
+                }
+                else
+                {
+                    lblBilgi.Text = $"{plaka} plakalı araç zaten kayıtlı!";
+                    lblBilgi.ForeColor = Color.Firebrick;
+                }
+            }
+            catch (Exception ex)
+            {
+                lblBilgi.Text = "Veritabanı hatası: " + ex.Message;
+                lblBilgi.ForeColor = Color.Firebrick;
+            }
+        }
+
+        private void BtnAracGuncelle_Click(object? sender, EventArgs e)
+        {
+            string plaka = txtPlaka.Text.Trim().ToUpperInvariant();
+            string marka = txtMarka.Text.Trim();
+            string model = txtModel.Text.Trim();
+            decimal ucret = numGunlukUcret.Value;
+
+            if (string.IsNullOrWhiteSpace(plaka) || string.IsNullOrWhiteSpace(marka) || string.IsNullOrWhiteSpace(model))
+            {
+                lblBilgi.Text = "Güncellemek için plaka, marka ve model girin.";
                 lblBilgi.ForeColor = Color.Firebrick;
                 return;
             }
 
-            int yeniId = _araclar.Count > 0 ? _araclar.Max(a => a.Id) + 1 : 1;
-
-            var yeniArac = new Arac(yeniId, plaka, marka, model, ucret);
-            _araclar.Add(yeniArac);
-
-            // Veritabanına kaydetmeyi dene
             try
             {
-                var aracRepo = new AracRepository();
-                aracRepo.Ekle(plaka, marka, model, ucret);
-                lblBilgi.Text = $"Yeni araç eklendi (DB + Bellek): {plaka} - {marka} {model}";
-                lblBilgi.ForeColor = Color.DarkGreen;
+                bool guncellendi = _aracManager.AracGuncelle(plaka, marka, model, ucret);
+                lblBilgi.Text = guncellendi ? $"{plaka} güncellendi." : $"{plaka} bulunamadı.";
+                lblBilgi.ForeColor = guncellendi ? Color.DarkGreen : Color.Firebrick;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                lblBilgi.Text = $"Yeni araç belleğe eklendi (DB ulaşılamadı): {plaka}";
-                lblBilgi.ForeColor = Color.DarkOrange;
+                lblBilgi.Text = "Güncelleme hatası: " + ex.Message;
+                lblBilgi.ForeColor = Color.Firebrick;
+            }
+        }
+
+        private void BtnAracSil_Click(object? sender, EventArgs e)
+        {
+            string plaka = txtPlaka.Text.Trim().ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(plaka))
+            {
+                lblBilgi.Text = "Silmek için plaka girin.";
+                lblBilgi.ForeColor = Color.Firebrick;
+                return;
             }
 
-            txtPlaka.Clear();
-            txtMarka.Clear();
-            txtModel.Clear();
+            try
+            {
+                bool silindi = _aracManager.AracSil(plaka);
+                lblBilgi.Text = silindi ? $"{plaka} silindi." : $"{plaka} bulunamadı.";
+                lblBilgi.ForeColor = silindi ? Color.DarkGreen : Color.Firebrick;
+            }
+            catch (Exception ex)
+            {
+                lblBilgi.Text = "Silme hatası (aktif kiralama kaydı olabilir): " + ex.Message;
+                lblBilgi.ForeColor = Color.Firebrick;
+            }
         }
     }
 }

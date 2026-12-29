@@ -1,36 +1,57 @@
-using AracKiralama.BLL;
-using AracKiralama.Entities;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using AracKiralama.BLL;
+using AracKiralama.Entities;
 
 namespace AracKiralama.UI
 {
     public partial class Form1 : Form
     {
-        private readonly KiralamaManager _kiralamaManager = new();
+        private readonly AracManager _aracManager = new();
         private readonly MusteriManager _musteriManager = new();
-        private readonly List<Arac> _araclar = OrnekAraclar.ListeyiGetir();
+        private readonly KiralamaManager _kiralamaManager = new();
+
+        private List<Arac> _araclar = new();
+        private List<Musteri> _musteriler = new();
         private readonly List<string> _islemGecmisi = new();
 
         public Form1()
         {
             InitializeComponent();
-            VerileriYukle();
             TabloyuHazirla();
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            VerileriYukle();
         }
 
         private void VerileriYukle()
         {
-            cmbArac.DataSource = null;
-            cmbArac.DataSource = _araclar;
-            cmbArac.DisplayMember = nameof(Arac.OzetBilgi);
+            try
+            {
+                _araclar = _aracManager.AraclariGetir();
+                _musteriler = _musteriManager.MusterileriGetir();
+                _kiralamaManager.KiralamalariYenile();
 
-            cmbMusteri.DataSource = null;
-            cmbMusteri.DataSource = _musteriManager.MusterileriGetir();
-            cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
+                cmbArac.DataSource = null;
+                cmbArac.DataSource = _araclar;
+                cmbArac.DisplayMember = nameof(Arac.OzetBilgi);
+
+                cmbMusteri.DataSource = null;
+                cmbMusteri.DataSource = _musteriler;
+                cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
+
+                lblMesaj.Text = $"Veritabanı bağlı: {_araclar.Count} araç, {_musteriler.Count} müşteri yüklendi.";
+            }
+            catch (Exception ex)
+            {
+                lblMesaj.Text = "Veritabanına bağlanılamadı: " + ex.Message;
+            }
 
             DurumuGuncelle();
         }
@@ -58,9 +79,12 @@ namespace AracKiralama.UI
         {
             if (cmbArac.SelectedItem is Arac seciliArac)
             {
-                lblDurum.Text = seciliArac.KiradaMi
-                    ? $"Durum: KİRADA ({seciliArac.AktifMusteriBilgi})"
-                    : "Durum: MÜSAİT (Kiralanabilir)";
+                string durum = seciliArac.KiradaMi ? "KİRADA" : "MÜSAİT (Kiralanabilir)";
+                lblDurum.Text = $"{seciliArac.KategoriAciklama()}  Durum: {durum}";
+            }
+            else
+            {
+                lblDurum.Text = "Henüz araç seçilmedi.";
             }
         }
 
@@ -76,52 +100,70 @@ namespace AracKiralama.UI
             var arac = cmbArac.SelectedItem as Arac;
             var musteri = cmbMusteri.SelectedItem as Musteri;
 
-            var sonuc = _kiralamaManager.Kirala(arac, musteri, DateTime.Now, 1);
-            lblMesaj.Text = sonuc.Mesaj;
+            int? gunSayisi = GunSayisiSec();
+            if (gunSayisi == null) return;
 
-            if (sonuc.Basarili)
+            try
             {
-                _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} -> {musteri!.AdSoyad}");
-                GecmisiGuncelle();
-                DurumuGuncelle();
+                var sonuc = _kiralamaManager.Kirala(arac, musteri, DateTime.Now, gunSayisi.Value);
+                lblMesaj.Text = sonuc.Mesaj;
 
-                dgvGecmis.Rows.Add(
-                    DateTime.Now.ToString("HH:mm"),
-                    "KİRALANDI",
-                    arac.Plaka,
-                    musteri.AdSoyad,
-                    "-",
-                    "-",
-                    "-",
-                    "-"
-                );
+                if (sonuc.Basarili)
+                {
+                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} -> {musteri!.AdSoyad} ({gunSayisi} gün)");
+                    GecmisiGuncelle();
+                    DurumuGuncelle();
+
+                    dgvGecmis.Rows.Add(
+                        DateTime.Now.ToString("HH:mm"),
+                        "KİRALANDI",
+                        arac.Plaka,
+                        musteri.AdSoyad,
+                        $"{gunSayisi} gün",
+                        "-",
+                        "-",
+                        "-");
+                }
+            }
+            catch (Exception ex)
+            {
+                lblMesaj.Text = "Kiralama hatası: " + ex.Message;
             }
         }
 
         private void BtnTeslimAl_Click(object sender, EventArgs e)
         {
             var arac = cmbArac.SelectedItem as Arac;
-            DateTime teslimTarihi = DateTime.Now.AddDays(1);
-
-            var sonuc = _kiralamaManager.TeslimAl(arac, _musteriManager.MusterileriGetir(), teslimTarihi);
-            lblMesaj.Text = sonuc.Mesaj;
-
-            if (sonuc.Basarili)
+            if (arac == null)
             {
-                _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] TESLİM ALINDI: {arac!.Plaka} | {sonuc.Mesaj}");
-                GecmisiGuncelle();
-                DurumuGuncelle();
+                lblMesaj.Text = "Lütfen teslim alınacak aracı seçin.";
+                return;
+            }
 
-                if (sonuc.Kayit != null)
+            HasarSeviyesi? secilenHasar = HasarSeviyesiSec();
+            if (secilenHasar == null) return;
+
+            DateTime teslimTarihi = DateTime.Now;
+
+            try
+            {
+                var sonuc = _kiralamaManager.TeslimAl(arac, _musteriler, teslimTarihi, secilenHasar.Value);
+                lblMesaj.Text = sonuc.Mesaj;
+
+                if (sonuc.Basarili && sonuc.Kayit != null)
                 {
-                    int gun = (int)Math.Ceiling((teslimTarihi - sonuc.Kayit.BaslangicTarihi).TotalDays);
+                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] TESLİM ALINDI: {arac.Plaka} | {sonuc.Mesaj}");
+                    GecmisiGuncelle();
+                    DurumuGuncelle();
+
+                    int gun = (sonuc.Kayit.BitisTarihi!.Value.Date - sonuc.Kayit.BaslangicTarihi.Date).Days;
                     if (gun < 1) gun = 1;
 
-                    decimal kira = gun * arac.GunlukUcret;
+                    decimal kira = gun * sonuc.Kayit.GunlukUcret;
                     decimal hasar = sonuc.Kayit.HasarBedeli;
-                    decimal toplam = kira + hasar;
+                    decimal toplam = sonuc.Kayit.ToplamTutar;
 
-                    string musteriAdi = _musteriManager.MusterileriGetir()
+                    string musteriAdi = _musteriler
                         .FirstOrDefault(m => m.Id == sonuc.Kayit.MusteriId)?.AdSoyad ?? "Bilinmeyen";
 
                     dgvGecmis.Rows.Add(
@@ -132,9 +174,12 @@ namespace AracKiralama.UI
                         $"{gun} gün",
                         $"{kira:0.##} TL",
                         hasar > 0 ? $"{sonuc.Kayit.HasarSeviyesi} ({hasar:0.##} TL)" : "Yok (0 TL)",
-                        $"{toplam:0.##} TL"
-                    );
+                        $"{toplam:0.##} TL");
                 }
+            }
+            catch (Exception ex)
+            {
+                lblMesaj.Text = "Teslim alma hatası: " + ex.Message;
             }
         }
 
@@ -145,40 +190,84 @@ namespace AracKiralama.UI
 
         private void BtnKaydet_Click(object sender, EventArgs e)
         {
-            if (dlgKaydet.ShowDialog() == DialogResult.OK)
+            if (_islemGecmisi.Count == 0)
             {
-                try
-                {
-                    File.WriteAllLines(dlgKaydet.FileName, _islemGecmisi);
-                    lblMesaj.Text = "İşlem geçmişi dosyaya kaydedildi.";
-                }
-                catch (Exception ex)
-                {
-                    lblMesaj.Text = "Dosya kaydedilemedi: " + ex.Message;
-                }
+                lblMesaj.Text = "Kaydedilecek işlem yok.";
+                return;
+            }
+
+            if (dlgKaydet.ShowDialog(this) != DialogResult.OK)
+            {
+                lblMesaj.Text = "Kayıt iptal edildi.";
+                return;
+            }
+
+            try
+            {
+                File.WriteAllLines(dlgKaydet.FileName, _islemGecmisi);
+                lblMesaj.Text = "İşlem geçmişi dosyaya kaydedildi.";
+            }
+            catch (Exception ex)
+            {
+                lblMesaj.Text = "Dosya kaydedilemedi: " + ex.Message;
             }
         }
+
         private void BtnYonetim_Click(object? sender, EventArgs e)
         {
-            using var yonetimForm = new YonetimForm(_musteriManager, _araclar);
+            using var yonetimForm = new YonetimForm(_musteriManager, _aracManager);
             yonetimForm.ShowDialog(this);
             VerileriYukle();
         }
 
-
-        private void Form1_Load(object sender, EventArgs e)
+        private int? GunSayisiSec()
         {
-            try
+            using var form = new Form
             {
-                var repo = new AracKiralama.DAL.AracRepository();
-                var liste = repo.Listele();
-                lblMesaj.Text = $"Veritabanı bağlantısı aktif ({liste.Count} araç bulundu).";
-            }
-            catch (Exception)
-            {
-                lblMesaj.Text = "Veritabanına şu an ulaşılamıyor; uygulama yerel verilerle çalışıyor.";
-            }
+                Text = "Kiralama Süresi",
+                Size = new Size(280, 150),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false
+            };
+
+            var lbl = new Label { Text = "Kaç gün kiralanacak?", Location = new Point(20, 18), AutoSize = true };
+            var num = new NumericUpDown { Location = new Point(20, 42), Width = 220, Minimum = 1, Maximum = 365, Value = 1 };
+            var btn = new Button { Text = "Tamam", DialogResult = DialogResult.OK, Location = new Point(140, 76), Width = 100 };
+            form.Controls.AddRange(new Control[] { lbl, num, btn });
+            form.AcceptButton = btn;
+
+            return form.ShowDialog(this) == DialogResult.OK ? (int)num.Value : null;
         }
 
+        private HasarSeviyesi? HasarSeviyesiSec()
+        {
+            using var form = new Form
+            {
+                Text = "Hasar Kontrolü",
+                Size = new Size(280, 150),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false
+            };
+
+            var lbl = new Label { Text = "Araçtaki hasar seviyesi:", Location = new Point(20, 18), AutoSize = true };
+            var cmb = new ComboBox
+            {
+                Location = new Point(20, 42),
+                Width = 220,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                DataSource = Enum.GetValues(typeof(HasarSeviyesi))
+            };
+            var btn = new Button { Text = "Onayla", DialogResult = DialogResult.OK, Location = new Point(140, 76), Width = 100 };
+            form.Controls.AddRange(new Control[] { lbl, cmb, btn });
+            form.AcceptButton = btn;
+
+            return form.ShowDialog(this) == DialogResult.OK && cmb.SelectedItem is HasarSeviyesi secim
+                ? secim
+                : null;
+        }
     }
 }

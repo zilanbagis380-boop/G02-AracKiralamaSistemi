@@ -1,27 +1,34 @@
-﻿using AracKiralama.DAL;
-using AracKiralama.Entities;
+﻿using System;
 using System.Collections.Generic;
-using System;
-using System.Text;
+using AracKiralama.DAL;
+using AracKiralama.Entities;
+
 namespace AracKiralama.BLL
 {
     public class MusteriManager
     {
-        private readonly VeriDeposu _depo = new();
+        private readonly MusteriRepository _depo = new();
 
         public List<Musteri> MusterileriGetir()
         {
-            return _depo.Musteriler;
+            return _depo.Listele();
         }
 
-        public bool MusteriEkle(Musteri yeniMusteri)
+        public bool MusteriEkle(string adSoyad, string telefon, string ehliyetNo, DateTime ehliyetSonTarihi, int ehliyetYili)
         {
-            if (yeniMusteri == null || string.IsNullOrWhiteSpace(yeniMusteri.AdSoyad))
+            if (string.IsNullOrWhiteSpace(adSoyad) || string.IsNullOrWhiteSpace(ehliyetNo))
                 return false;
 
-            yeniMusteri.Id = _depo.Musteriler.Count + 1;
-            _depo.Musteriler.Add(yeniMusteri);
-            return true;
+            return _depo.Ekle(adSoyad, telefon, ehliyetNo, ehliyetSonTarihi, ehliyetYili);
+        }
+
+        public bool MusteriSil(string ehliyetNo)
+        {
+            if (string.IsNullOrWhiteSpace(ehliyetNo))
+                return false;
+
+            return _depo.Sil(ehliyetNo);
         }
     }
 }
+
