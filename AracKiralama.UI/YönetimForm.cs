@@ -38,7 +38,9 @@ namespace AracKiralama.UI
             _aracManager = aracManager;
 
             ArayuzuOlustur();
-            MusterileriYukle();
+
+            // Liste form açılırken yüklenir; kurucuda seçim temizlenemez.
+            Load += (_, _) => MusterileriYukle();
         }
 
         private void ArayuzuOlustur()
@@ -177,9 +179,15 @@ namespace AracKiralama.UI
                 cmbMusteriSec.DisplayMember = "AdSoyad";
                 cmbMusteriSec.ValueMember = "Id";
                 cmbMusteriSec.DataSource = _musteriler;
+
+                // İlk müşteri kendiliğinden seçilip alanları doldurmasın.
+                cmbMusteriSec.SelectedIndex = -1;
+                MusteriAlanlariniTemizle();
             }
-            catch
+            catch (Exception ex)
             {
+                lblBilgi.Text = "Müşteri listesi yüklenemedi: " + ex.Message;
+                lblBilgi.ForeColor = Color.Firebrick;
             }
         }
 
@@ -333,6 +341,8 @@ namespace AracKiralama.UI
             txtAdSoyad.Clear();
             txtTelefon.Clear();
             txtEhliyetNo.Clear();
+            numEhliyetYili.Value = DateTime.Today.Year - 3;
+            dtpEhliyetBitis.Value = DateTime.Today.AddYears(5);
         }
 
         private void BtnAracEkle_Click(object? sender, EventArgs e)
@@ -417,10 +427,21 @@ namespace AracKiralama.UI
                 return;
             }
 
+            var onay = MessageBox.Show(
+                $"{plaka} plakalı araç silinsin mi?",
+                "Araç Sil",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (onay != DialogResult.Yes)
+                return;
+
             try
             {
                 bool silindi = _aracManager.AracSil(plaka);
-                lblBilgi.Text = silindi ? $"{plaka} silindi." : $"{plaka} bulunamadı.";
+                lblBilgi.Text = silindi
+                    ? $"{plaka} silindi."
+                    : $"{plaka} silinemedi: araç bulunamadı, şu an kirada veya geçmiş kiralama kaydı var.";
                 lblBilgi.ForeColor = silindi ? Color.DarkGreen : Color.Firebrick;
 
                 if (silindi)
@@ -432,7 +453,7 @@ namespace AracKiralama.UI
             }
             catch (Exception ex)
             {
-                lblBilgi.Text = "Silme hatası (aktif kiralama kaydı olabilir): " + ex.Message;
+                lblBilgi.Text = "Silme hatası: " + ex.Message;
                 lblBilgi.ForeColor = Color.Firebrick;
             }
         }

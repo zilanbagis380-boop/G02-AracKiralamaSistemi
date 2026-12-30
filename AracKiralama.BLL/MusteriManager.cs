@@ -47,7 +47,7 @@ namespace AracKiralama.BLL
                 EhliyetVerilisTarihi = new DateTime(Math.Clamp(ehliyetYili, 1970, DateTime.Today.Year), 1, 1)
             };
 
-            return _repo.Ekle(musteri) || SetHata("Bu ehliyet numarası zaten kayıtlı.", out hata);
+            return _repo.MusteriEkle(musteri, out hata) || SetHata(hata, "Müşteri eklenemedi.", out hata);
         }
 
         public bool MusteriGuncelle(
@@ -81,7 +81,7 @@ namespace AracKiralama.BLL
                 EhliyetVerilisTarihi = new DateTime(Math.Clamp(ehliyetYili, 1970, DateTime.Today.Year), 1, 1)
             };
 
-            return _repo.Guncelle(musteri) || SetHata("Müşteri güncellenemedi.", out hata);
+            return _repo.MusteriGuncelle(musteri, out hata) || SetHata(hata, "Müşteri güncellenemedi.", out hata);
         }
 
         public bool MusteriSil(int id, out string hata)
@@ -93,7 +93,7 @@ namespace AracKiralama.BLL
                 return false;
             }
 
-            return _repo.Sil(id) || SetHata("Müşteri silinemedi (kiralama kaydı olabilir).", out hata);
+            return _repo.MusteriSil(id, out hata) || SetHata(hata, "Müşteri silinemedi.", out hata);
         }
 
         public bool HasarBorcuGuncelle(int musteriId, decimal yeniToplamBorc)
@@ -104,9 +104,10 @@ namespace AracKiralama.BLL
             return _repo.HasarBorcuGuncelle(musteriId, yeniToplamBorc);
         }
 
-        private static bool SetHata(string mesaj, out string hata)
+        // DAL'dan gelen hata mesajı varsa onu, yoksa genel mesajı kullanır.
+        private static bool SetHata(string dalHatasi, string varsayilan, out string hata)
         {
-            hata = mesaj;
+            hata = string.IsNullOrWhiteSpace(dalHatasi) ? varsayilan : dalHatasi;
             return false;
         }
     }

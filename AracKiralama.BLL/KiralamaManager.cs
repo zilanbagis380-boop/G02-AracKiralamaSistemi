@@ -9,15 +9,10 @@ namespace AracKiralama.BLL
     public class KiralamaManager
     {
         private readonly KiralamaRepository _kiralamaRepo = new();
-        private readonly AracRepository _aracRepo = new();
-        private readonly MusteriRepository _musteriRepo = new();
         private List<Kiralama> _kiralamalar = new();
 
-        public KiralamaManager()
-        {
-            KiralamalariYenile();
-        }
-
+        // Veritabanından yükleme kurucuda yapılmaz: bağlantı yoksa form hiç açılamazdı.
+        // Form1 açılışta KiralamalariYenile() metodunu çağırır.
         public void KiralamalariYenile()
         {
             _kiralamalar = _kiralamaRepo.Listele();
@@ -51,7 +46,8 @@ namespace AracKiralama.BLL
             decimal tahminiToplam = gecerliGun * arac.GunlukUcret;
 
             int yeniId = _kiralamaRepo.Ekle(arac.Id, musteri.Id, baslangicTarihi, bitisTarihi, arac.GunlukUcret, tahminiToplam);
-            _aracRepo.MusaitlikGuncelle(arac.Id, false);
+            if (yeniId == 0)
+                return new KiralamaSonucu(false, $"{arac.Plaka} plakalı araç artık müsait değil, başka bir işlemde kiralanmış.");
 
             arac.KirayaVer($"{musteri.AdSoyad} ({musteri.EhliyetNo})");
             var yeniKiralama = new Kiralama(yeniId, arac.Id, musteri.Id, baslangicTarihi, arac.GunlukUcret, gecerliGun);
@@ -83,24 +79,31 @@ namespace AracKiralama.BLL
                 ? aktifKiralama.BitisTarihi.Value
                 : bitisTarihi;
 
+            // Tutarlar önce kopya üzerinde hesaplanır; veritabanı hata verirse
+            // ekrandaki kiralama, araç ve müşteri nesneleri bozulmaz.
+            var hesap = Kiralama.VeritabanindanOlustur(
+                aktifKiralama.Id, aktifKiralama.AracId, aktifKiralama.MusteriId,
+                aktifKiralama.BaslangicTarihi, aktifKiralama.BitisTarihi,
+                aktifKiralama.GunlukUcret, aktifKiralama.ToplamTutar,
+                aktifKiralama.HasarSeviyesi, aktifKiralama.HasarBedeli, aktifKiralama.AktifMi);
+            hesap.KiralamayiTamamla(hesapBitis, hasarSeviyesi);
+
+            bool kaydedildi = _kiralamaRepo.TeslimAlGuncelle(
+                hesap.Id,
+                hesap.AracId,
+                hesap.MusteriId,
+                hesap.BitisTarihi!.Value,
+                hesap.ToplamTutar,
+                hesap.HasarSeviyesi,
+                hesap.HasarBedeli);
+
+            if (!kaydedildi)
+                return new KiralamaSonucu(false, "Bu kiralama daha önce kapatılmış.");
+
             aktifKiralama.KiralamayiTamamla(hesapBitis, hasarSeviyesi, ilgiliMusteri);
             arac.TeslimAl();
 
-            _kiralamaRepo.TeslimAlGuncelle(
-                aktifKiralama.Id,
-                aktifKiralama.BitisTarihi!.Value,
-                aktifKiralama.ToplamTutar,
-                aktifKiralama.HasarSeviyesi,
-                aktifKiralama.HasarBedeli);
-
-            _aracRepo.MusaitlikGuncelle(arac.Id, true);
-
-            if (ilgiliMusteri != null && aktifKiralama.HasarBedeli > 0)
-            {
-                _musteriRepo.HasarBorcuGuncelle(ilgiliMusteri.Id, ilgiliMusteri.ToplamHasarBorcu);
-            }
-
-            int gunSayisi = (aktifKiralama.BitisTarihi.Value.Date - aktifKiralama.BaslangicTarihi.Date).Days;
+            int gunSayisi = (aktifKiralama.BitisTarihi!.Value.Date - aktifKiralama.BaslangicTarihi.Date).Days;
             if (gunSayisi < 1) gunSayisi = 1;
 
             decimal kiraBedeli = gunSayisi * aktifKiralama.GunlukUcret;

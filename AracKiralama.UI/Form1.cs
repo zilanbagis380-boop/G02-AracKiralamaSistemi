@@ -33,6 +33,8 @@ namespace AracKiralama.UI
         private void VerileriYukle()
         {
             var hataliAdimlar = new List<string>();
+            int? seciliAracId = (cmbArac.SelectedItem as Arac)?.Id;
+            int? seciliMusteriId = (cmbMusteri.SelectedItem as Musteri)?.Id;
 
             try
             {
@@ -40,6 +42,9 @@ namespace AracKiralama.UI
                 cmbArac.DataSource = null;
                 cmbArac.DataSource = _araclar;
                 cmbArac.DisplayMember = nameof(Arac.OzetBilgi);
+
+                int aracSira = _araclar.FindIndex(a => a.Id == seciliAracId);
+                if (aracSira >= 0) cmbArac.SelectedIndex = aracSira;
             }
             catch (Exception ex)
             {
@@ -52,6 +57,9 @@ namespace AracKiralama.UI
                 cmbMusteri.DataSource = null;
                 cmbMusteri.DataSource = _musteriler;
                 cmbMusteri.DisplayMember = nameof(Musteri.BilgiOzeti);
+
+                int musteriSira = _musteriler.FindIndex(m => m.Id == seciliMusteriId);
+                if (musteriSira >= 0) cmbMusteri.SelectedIndex = musteriSira;
             }
             catch (Exception ex)
             {
@@ -128,6 +136,12 @@ namespace AracKiralama.UI
             var arac = cmbArac.SelectedItem as Arac;
             var musteri = cmbMusteri.SelectedItem as Musteri;
 
+            if (arac == null || musteri == null)
+            {
+                lblMesaj.Text = "Lütfen araç ve müşteri seçin.";
+                return;
+            }
+
             int? gunSayisi = GunSayisiSec();
             if (gunSayisi == null) return;
 
@@ -138,7 +152,7 @@ namespace AracKiralama.UI
 
                 if (sonuc.Basarili)
                 {
-                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac!.Plaka} [{arac.SinifEtiketi}] -> {musteri!.AdSoyad} ({gunSayisi} gün)");
+                    _islemGecmisi.Add($"[{DateTime.Now:HH:mm}] KİRALANDI: {arac.Plaka} [{arac.SinifEtiketi}] -> {musteri.AdSoyad} ({gunSayisi} gün)");
                     GecmisiGuncelle();
                     DurumuGuncelle();
 
@@ -152,6 +166,12 @@ namespace AracKiralama.UI
                         "-",
                         "-",
                         "-");
+                }
+                else
+                {
+                    // Ekrandaki liste eskimiş olabilir; yenile ve ret nedenini göster.
+                    VerileriYukle();
+                    lblMesaj.Text = sonuc.Mesaj;
                 }
             }
             catch (Exception ex)
@@ -205,6 +225,11 @@ namespace AracKiralama.UI
                         $"{kira:0.##} TL",
                         hasar > 0 ? $"{sonuc.Kayit.HasarSeviyesi} ({hasar:0.##} TL)" : "Yok (0 TL)",
                         $"{toplam:0.##} TL");
+                }
+                else
+                {
+                    VerileriYukle();
+                    lblMesaj.Text = sonuc.Mesaj;
                 }
             }
             catch (Exception ex)

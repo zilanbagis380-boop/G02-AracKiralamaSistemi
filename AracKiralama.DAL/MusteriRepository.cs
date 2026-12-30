@@ -16,7 +16,7 @@ namespace AracKiralama.DAL
         {
             var liste = new List<Musteri>();
             const string sql = @"
-                SELECT MusteriId, AdSoyad, Telefon, EhliyetNo, EhliyetSonTarihi, ToplamHasarBorcu
+                SELECT MusteriId, AdSoyad, Telefon, EhliyetNo, EhliyetYili, EhliyetSonTarihi, ToplamHasarBorcu
                 FROM Musteriler
                 ORDER BY AdSoyad;";
 
@@ -27,12 +27,20 @@ namespace AracKiralama.DAL
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                // Yıl boş veya hatalıysa içinde bulunulan yıl alınır; böylece 2 yıl kuralı yanlışlıkla geçilmez.
+                int ehliyetYili = reader.IsDBNull(reader.GetOrdinal("EhliyetYili"))
+                    ? DateTime.Today.Year
+                    : Math.Clamp(reader.GetInt32("EhliyetYili"), 1970, DateTime.Today.Year);
+
                 var musteri = new Musteri(
                     reader.GetInt32("MusteriId"),
                     reader.GetString("AdSoyad"),
                     reader.IsDBNull(reader.GetOrdinal("Telefon")) ? "-" : reader.GetString("Telefon"),
                     reader.IsDBNull(reader.GetOrdinal("EhliyetNo")) ? "-" : reader.GetString("EhliyetNo"),
-                    reader.IsDBNull(reader.GetOrdinal("EhliyetSonTarihi")) ? DateTime.Today.AddYears(1) : reader.GetDateTime("EhliyetSonTarihi"));
+                    reader.IsDBNull(reader.GetOrdinal("EhliyetSonTarihi")) ? new DateTime(1900, 1, 1) : reader.GetDateTime("EhliyetSonTarihi"))
+                {
+                    EhliyetVerilisTarihi = new DateTime(ehliyetYili, 1, 1)
+                };
 
                 if (!reader.IsDBNull(reader.GetOrdinal("ToplamHasarBorcu")))
                     musteri.HasarBedeliEkle(reader.GetDecimal("ToplamHasarBorcu"));
@@ -66,7 +74,7 @@ namespace AracKiralama.DAL
                 cmd.Parameters.AddWithValue("@AdSoyad", musteri.AdSoyad);
                 cmd.Parameters.AddWithValue("@Telefon", musteri.Telefon);
                 cmd.Parameters.AddWithValue("@EhliyetNo", musteri.EhliyetNo);
-                cmd.Parameters.AddWithValue("@EhliyetYili", musteri.EhliyetSonTarihi.Year);
+                cmd.Parameters.AddWithValue("@EhliyetYili", musteri.EhliyetVerilisTarihi.Year);
                 cmd.Parameters.AddWithValue("@EhliyetSonTarihi", musteri.EhliyetSonTarihi.Date);
                 cmd.Parameters.AddWithValue("@ToplamHasarBorcu", musteri.ToplamHasarBorcu);
 
@@ -92,6 +100,7 @@ namespace AracKiralama.DAL
                 SET AdSoyad = @AdSoyad,
                     Telefon = @Telefon,
                     EhliyetNo = @EhliyetNo,
+                    EhliyetYili = @EhliyetYili,
                     EhliyetSonTarihi = @EhliyetSonTarihi
                 WHERE MusteriId = @Id;";
 
@@ -105,6 +114,7 @@ namespace AracKiralama.DAL
                 cmd.Parameters.AddWithValue("@AdSoyad", musteri.AdSoyad);
                 cmd.Parameters.AddWithValue("@Telefon", musteri.Telefon);
                 cmd.Parameters.AddWithValue("@EhliyetNo", musteri.EhliyetNo);
+                cmd.Parameters.AddWithValue("@EhliyetYili", musteri.EhliyetVerilisTarihi.Year);
                 cmd.Parameters.AddWithValue("@EhliyetSonTarihi", musteri.EhliyetSonTarihi.Date);
 
                 return cmd.ExecuteNonQuery() > 0;

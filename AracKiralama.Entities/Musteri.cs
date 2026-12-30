@@ -5,20 +5,20 @@ namespace AracKiralama.Entities
     public class Musteri
     {
         public int Id { get; set; }
-        public string AdSoyad { get; set; } = string.Empty;
-        public string Telefon { get; set; } = string.Empty;
-        public string EhliyetNo { get; set; } = string.Empty;
+        public string AdSoyad { get; set; }
+        public string Telefon { get; set; }
+        public string EhliyetNo { get; set; }
         public DateTime EhliyetSonTarihi { get; set; }
+
+        // Veritabanında yalnızca yıl tutulur (EhliyetYili); gün olarak o yılın 1 Ocak'ı kullanılır.
+        public DateTime EhliyetVerilisTarihi { get; set; } = DateTime.Today;
+
+        // Dışarıdan değiştirilemez; yalnızca HasarBedeliEkle ile artar.
         public decimal ToplamHasarBorcu { get; private set; }
 
         public bool EhliyetGecerliMi => EhliyetSonTarihi.Date >= DateTime.Today;
-        public bool HasarKaydiVarMi => ToplamHasarBorcu > 0;
-        public string BilgiOzeti => $"{AdSoyad} ({EhliyetNo})";
 
-        public Musteri()
-        {
-            EhliyetSonTarihi = DateTime.Today.AddYears(1);
-        }
+        public string BilgiOzeti => $"{AdSoyad} - Ehliyet: {EhliyetNo}";
 
         public Musteri(int id, string adSoyad, string telefon, string ehliyetNo, DateTime ehliyetSonTarihi)
         {
@@ -26,23 +26,18 @@ namespace AracKiralama.Entities
             AdSoyad = adSoyad.Trim();
             Telefon = telefon.Trim();
             EhliyetNo = ehliyetNo.Trim().ToUpperInvariant();
-            EhliyetSonTarihi = ehliyetSonTarihi;
-            ToplamHasarBorcu = 0;
+            EhliyetSonTarihi = ehliyetSonTarihi.Date;
+        }
+
+        public bool IkiYillikEhliyetVarMi(DateTime tarih)
+        {
+            return EhliyetVerilisTarihi.Date.AddYears(2) <= tarih.Date;
         }
 
         public void HasarBedeliEkle(decimal tutar)
         {
             if (tutar > 0)
-            {
                 ToplamHasarBorcu += tutar;
-            }
-        }
-
-        public DateTime EhliyetVerilisTarihi { get; set; }
-
-        public bool IkiYillikEhliyetVarMi(DateTime kontrolTarihi)
-        {
-            return kontrolTarihi.Date >= EhliyetVerilisTarihi.Date.AddYears(2);
         }
     }
 }

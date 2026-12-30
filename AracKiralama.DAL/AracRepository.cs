@@ -13,9 +13,16 @@ namespace AracKiralama.DAL
             using var baglanti = VeritabaniBaglantisi.BaglantiAl();
             baglanti.Open();
 
-            const string sql = @"SELECT AracId, Plaka, Marka, Model, GunlukUcret, MusaitMi
-                                 FROM Araclar
-                                 ORDER BY AracId;";
+            // Kiradaki aracın müşteri bilgisi de okunur; yoksa uygulama yeniden açılınca boş kalır.
+            const string sql = @"SELECT a.AracId, a.Plaka, a.Marka, a.Model, a.GunlukUcret, a.MusaitMi,
+                                        (SELECT CONCAT(m.AdSoyad, ' (', COALESCE(m.EhliyetNo, '-'), ')')
+                                         FROM Kiralamalar k
+                                         INNER JOIN Musteriler m ON m.MusteriId = k.MusteriId
+                                         WHERE k.AracId = a.AracId AND k.AktifMi = 1
+                                         ORDER BY k.KiralamaId DESC
+                                         LIMIT 1) AS AktifMusteri
+                                 FROM Araclar a
+                                 ORDER BY a.AracId;";
 
             using var komut = new MySqlCommand(sql, baglanti);
             using var okuyucu = komut.ExecuteReader();
@@ -33,7 +40,9 @@ namespace AracKiralama.DAL
                     : new EkonomiArac(id, plaka, marka, model, ucret);
 
                 bool musaitMi = okuyucu.GetBoolean(5);
-                arac.KiradaMi = !musaitMi;
+                if (!musaitMi)
+                    arac.KirayaVer(okuyucu.IsDBNull(6) ? "Bilinmeyen müşteri" : okuyucu.GetString(6));
+
                 araclar.Add(arac);
             }
 
@@ -100,11 +109,20 @@ namespace AracKiralama.DAL
             using var baglanti = VeritabaniBaglantisi.BaglantiAl();
             baglanti.Open();
 
-            const string sql = "DELETE FROM Araclar WHERE Plaka = @plaka;";
+            // Kiradaki araç silinemez.
+            const string sql = "DELETE FROM Araclar WHERE Plaka = @plaka AND MusaitMi = 1;";
             using var komut = new MySqlCommand(sql, baglanti);
             komut.Parameters.AddWithValue("@plaka", plaka.Trim().ToUpperInvariant());
 
-            return komut.ExecuteNonQuery() == 1;
+            try
+            {
+                return komut.ExecuteNonQuery() == 1;
+            }
+            catch (MySqlException ex) when (ex.Number == 1451)
+            {
+                // Araca ait geçmiş kiralama kaydı var (foreign key).
+                return false;
+            }
         }
     }
 }

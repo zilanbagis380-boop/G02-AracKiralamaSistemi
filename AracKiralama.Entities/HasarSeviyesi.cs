@@ -2,15 +2,13 @@
 using System.Collections.Generic;
 using System.Text;
 
-    namespace AracKiralama.Entities
+namespace AracKiralama.Entities
+{
+    public enum HasarSeviyesi
     {
-        public enum HasarSeviyesi
-        {
-            Yok = 0,
-            Kucuk = 1,
-            Orta = 2,
-            Buyuk = 3
-        }
+        Yok = 0,
+        Kucuk = 1,
+        Orta = 2,
+        Buyuk = 3
     }
-
-
+}
