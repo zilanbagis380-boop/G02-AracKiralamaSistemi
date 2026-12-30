@@ -93,7 +93,7 @@ namespace AracKiralama.BLL
                 return false;
             }
 
-            return _repo.MusteriSil(id, out hata) || SetHata(hata, "Müşteri silinemedi.", out hata);
+            return _repo.MusteriSil(id, out hata) || SetHata(hata, "Müşteri silinemedi", out hata);
         }
 
         public bool HasarBorcuGuncelle(int musteriId, decimal yeniToplamBorc)
