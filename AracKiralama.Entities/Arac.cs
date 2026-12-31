@@ -78,3 +78,5 @@ namespace AracKiralama.Entities
         }
     }
 }
+
+
