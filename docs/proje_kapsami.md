@@ -1,33 +1,21 @@
-Araç Kiralama Sistemi Proje Kapsamı
-Grup Üyeleri: Ecem Ergün , Zilan Bağış
-Teknolojiler: C#, .NET, Windows Forms, SQL Server
-1. Uygulamanın Amacı ve Kullanıcısı
-Bu masaüstü uygulaması, bir araç kiralama ofisindeki günlük operasyonları (araç filosu yönetimi, müşteri kaydı, araç kiralama ve teslim alma süreçleri) dijital ortamda takip etmek amacıyla geliştirilmektedir. Uygulamayı doğrudan kiralama ofisi personeli kullanır; müşteriler sisteme giriş yapmaz, yalnızca müşteri kaydı olarak tutulur.
-2. Sistemdeki Ekranlar ve İş Akışı
-Araç Yönetimi Ekranı: Personel yeni araç ekler, mevcut araç bilgilerini günceller, aracı bakıma alır veya pasife çeker; araçları durumuna göre ("Müsait", "Kirada", "Bakımda") filtreler.
-Müşteri Yönetimi Ekranı: Personel ofise gelen müşterinin bilgilerini (TC Kimlik/Ehliyet No, Ad Soyad, Telefon, Ehliyet Alış Tarihi) kaydeder ve mevcut müşteriler arasında arama yapar.
-Kiralama Oluşturma Ekranı: Personel kayıtlı bir müşteriyi ve durumu "Müsait" olan bir aracı seçerek alış–teslim tarihlerini girer. Sistem araç kategorisine göre toplam ücreti hesaplar ve kiralamayı "Aktif" durumuyla başlatır.
-Teslim Alma ve Takip Ekranı: Personel aktif kiralamaları listeler. Müşteri aracı getirdiğinde "Teslim Al" işlemi uygulanır, varsa gecikme bedeli hesaplanır, kiralama "Tamamlandı" durumuna geçer ve araç tekrar "Müsait" olarak güncellenir.
-3. NYP Sınıf Tasarımı ve Kavramlar
-Sınıflar (Entities): Arac (taban soyut sınıf), EkonomikArac, SUV, LuksArac, Musteri, Kiralama.
-Kapsülleme (Encapsulation): Arac.Durum ve Kiralama.Durum özellikleri dışarıdan doğrudan değiştirilemeyecek şekilde private set ile korunur; durum geçişleri yalnızca KirayaVer(), TeslimAl() ve BakimaAl() metotları üzerinden yapılır.
-Kalıtım ve Çok Biçimlilik (Inheritance & Polymorphism): EkonomikArac, SUV ve LuksArac sınıfları Arac sınıfından türer. Günlük kira bedeli ve gecikme/depozito çarpanını hesaplayan UcretHesapla(int gunSayisi) metodu her araç türünde farklı çalışır.
-Soyutlama (Abstraction): Veri erişim katmanında (DAL) IAracDeposu, IMusteriDeposu ve IKiralamaDeposu arayüzleri kullanılır.
-4. İş Kuralları ve Somut Örnekler
-Tarih Geçerliliği Kuralı: Kiralama bitiş tarihi başlangıç tarihinden önce veya aynı gün olamaz; en az 1 günlük kiralama yapılabilir.
-Örnek: Başlangıç tarihi 15.12.2026 seçilen bir kiralama için bitiş tarihi 14.12.2026 veya 15.12.2026 girilirse sistem uyarı verir ve kaydı reddeder.
-Araç Müsaitlik Kuralı: Durumu "Kirada" veya "Bakımda" olan bir araç yeni bir kiralamaya atanamaz.
-Örnek: 34 ABC 123 plakalı araç aktif kiradayken personel bu aracı başka bir müşteriye seçmeye çalışırsa işlem engellenir.
-Ehliyet Süresi Kuralı: LuksArac kategorisindeki araçlar yalnızca en az 2 yıllık ehliyete sahip müşterilere kiralanabilir.
-Örnek: Ehliyet alış tarihi 01.06.2025 olan bir müşteriye LuksArac seçildiğinde sistem kaydı reddeder; EkonomikArac seçildiğinde onaylar.
-Ücret ve Gecikme Hesabı Kuralı: Ücret, seçilen araç sınıfının günlük tarifesi üzerinden hesaplanır; teslim tarihini aşan her gün için günlük tarifenin %50 fazlası gecikme bedeli olarak eklenir.
-Örnek: Günlüğü 1.000 TL olan EkonomikArac 3 günlüğüne kiralandığında başlangıç tutarı 3.000 TL olur. Araç 1 gün gecikmeli teslim edilirse 1.500 TL gecikme bedeli eklenerek toplam 4.500 TL üzerinden kapatılır.
-Tekrar Teslim Engeli Kuralı: Zaten "Tamamlandı" durumuna geçmiş bir kiralama kaydı üzerinde ikinci kez teslim alma işlemi yapılamaz.
-Örnek: Teslim alınmış bir kiralama satırı seçilip tekrar "Teslim Al" butonuna basıldığında sistem işlemin daha önce tamamlandığını bildirir.
-5. Örnek Kullanım Senaryoları (Test Planı)
-Senaryo 1 (Başarılı Kiralama): Müsait durumdaki bir SUV araç, 4 yıllık ehliyeti olan kayıtlı müşteriye 3 günlüğüne kiralanır -> Kayıt oluşur, araç durumu "Kirada" olur.
-Senaryo 2 (Başarısız Kiralama - Müsait Olmayan Araç): Durumu "Kirada" olan aynı araç başka bir müşteriye kiralanmaya çalışılır -> Sistem reddeder, veritabanında kayıt oluşmaz.
-Senaryo 3 (Başarısız Kiralama - Yetersiz Ehliyet): 1 yıllık ehliyeti olan müşteriye LuksArac kiralanmaya çalışılır -> Sistem kural hatası verir, kayıt eklenmez.
-Senaryo 4 (Başarısız Kiralama - Hatalı Tarih): Bitiş tarihi başlangıç tarihinden önce girilir -> Sistem doğrulama hatası verir.
-Senaryo 5 (Zamanında Teslim Alma): Aktif bir kiralama söz verilen tarihte teslim alınır -> Ek ücret çıkmaz, kiralama "Tamamlandı", araç "Müsait" olur.
-Senaryo 6 (Gecikmeli Teslim Alma ve Tekrar Teslim Denemesi): Süresi 2 gün geçmiş kiralama teslim alınır -> Gecikme bedeli hesaplanır ve kapatılır; aynı kayda tekrar teslim basıldığında işlem engellenir.
+# Araç Kiralama Sistemi — Proje Kapsamı
+- **Grup Kodu:** G02
+- **Grup Üyeleri:** Ecem Ergün, Zilan Bağış
+- **Ders:** IYZ2209 – Nesne Yönelimli Programlama (2026–2027 Güz)
+- **Bölüm:** Bursa Uludağ Üniversitesi, İnegöl İşletme Fakültesi, Yönetim Bilişim Sistemleri
+- **Teknolojiler:** C#, .NET 8, Windows Forms, MySQL 8+ (MySqlConnector)
+
+## Amaç ve Kullanıcı
+Kiralama masasındaki personelin araç ve müşteri kayıtlarını yönetebilmesi, kiralama/teslim alma süreçlerini yürütmesi, hasar bedeli ile toplam tutarı hesaplaması ve oturum geçmişini `.txt` olarak kaydedebilmesi için geliştirilen 4 katmanlı masaüstü uygulamasıdır. Müşteriler sisteme giriş yapmaz; yalnızca kayıt olarak tutulur.
+
+## Katmanlı Mimari
+- **AracKiralama.Entities:** `Arac` (soyut) → `EkonomiArac`, `LuksArac`; `Musteri`, `Kiralama`, `KiralamaSonucu`, `HasarSeviyesi`
+- **AracKiralama.DAL:** `VeritabaniBaglantisi`, `AracRepository`, `MusteriRepository`, `KiralamaRepository`
+- **AracKiralama.BLL:** `AracManager`, `MusteriManager`, `KiralamaManager`
+- **AracKiralama.UI:** `Form1`, `YonetimForm`
+- **Akış:** `UI → BLL → DAL → MySQL` (UI katmanı DAL'a doğrudan erişmez; bağlantı bilgileri `ARAC_DB_*` ortam değişkenlerinden okunur.)
+
+## Veritabanı ve İş Kuralları
+- **Tablolar:** `Araclar`, `Musteriler`, `Kiralamalar` (`AracId` ve `MusteriId` yabancı anahtarları ile bağlı; geçmişin korunması için kiralama silme yoktur.)
+- **Kurallar:** Tekil plaka/ehliyet (MySQL 1062), mükerrer kiralama ve erken/hatalı teslim engeli, kiralama geçmişi olan araç/müşteri silme engeli, geçerli ehliyet ve en az 2 yıllık ehliyet kontrolü, `4000 TL+` günlük ücret için Lüks sınıfı, transaction bütünlüğü ve parametreli SQL sorguları.
+- **Tutar:** `gün × günlük ücret + hasar bedeli` (`Yok: 0`, `Kucuk: 1×`, `Orta: 3×`, `Buyuk: 5×` günlük ücret; hasar toplam borca eklenir).
