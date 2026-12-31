@@ -50,3 +50,4 @@ INSERT IGNORE INTO Araclar (Plaka, Marka, Model, GunlukUcret, MusaitMi) VALUES
 INSERT IGNORE INTO Musteriler (AdSoyad, Telefon, EhliyetYili, EhliyetNo, EhliyetSonTarihi, ToplamHasarBorcu) VALUES
     ('Ahmet Yilmaz', '0500 000 00 01', 2020, 'EH10001', '2030-12-31', 0.00),
     ('Ayse Demir', '0500 000 00 02', 2025, 'EH10002', '2035-12-31', 0.00);
+
