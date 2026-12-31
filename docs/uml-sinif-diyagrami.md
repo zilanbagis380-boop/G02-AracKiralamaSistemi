@@ -1,139 +1,173 @@
 # UML Diyagramları — G02 Araç Kiralama Sistemi
 
-## 1. Sınıf Diyagramı (İki formun kullandığı sınıflar)
+## 1. Sınıf Diyagramı (Güncel Katmanlı Mimari)
 
 ```mermaid
 classDiagram
     direction TB
 
-    class Arac {
-        +int Id
-        +string Plaka
-        +string Marka
-        +string Model
-        +decimal GunlukUcret
-        +bool KiradaMi
-        +string AktifMusteriBilgi
-        +string OzetBilgi
+    namespace AracKiralama.Entities {
+        class HasarSeviyesi {
+            <<enumeration>>
+            Yok = 0
+            Kucuk = 1
+            Orta = 2
+            Buyuk = 3
+        }
+
+        class Arac {
+            <<abstract>>
+            +int Id
+            +string Plaka
+            +string Marka
+            +string Model
+            +decimal GunlukUcret
+            +bool KiradaMi
+            +string? AktifMusteriBilgi
+            +bool MusaitMi
+            +decimal SonHasarBedeli
+            +string SinifEtiketi*
+            +string OzetBilgi
+            +KategoriAciklama()* string
+            +KirayaVer(string) bool
+            +TeslimAl() bool
+        }
+
+        class EkonomiArac {
+            +string SinifEtiketi
+            +KategoriAciklama() string
+        }
+
+        class LuksArac {
+            +string SinifEtiketi
+            +KategoriAciklama() string
+        }
+
+        class Musteri {
+            +int Id
+            +string AdSoyad
+            +string Telefon
+            +string EhliyetNo
+            +DateTime EhliyetSonTarihi
+            +DateTime EhliyetVerilisTarihi
+            +decimal ToplamHasarBorcu
+            +bool EhliyetGecerliMi
+            +string BilgiOzeti
+            +IkiYillikEhliyetVarMi(DateTime) bool
+            +HasarBedeliEkle(decimal) void
+        }
+
+        class Kiralama {
+            +int Id
+            +int AracId
+            +int MusteriId
+            +DateTime BaslangicTarihi
+            +DateTime? BitisTarihi
+            +decimal GunlukUcret
+            +decimal ToplamTutar
+            +HasarSeviyesi HasarSeviyesi
+            +decimal HasarBedeli
+            +bool AktifMi
+            +VeritabanindanOlustur(...)$ Kiralama
+            +KiralamayiTamamla(DateTime, HasarSeviyesi, Musteri?) bool
+        }
+
+        class KiralamaSonucu {
+            <<sealed>>
+            +bool Basarili
+            +string Mesaj
+            +Kiralama? Kayit
+        }
     }
 
-    class Musteri {
-        +int Id
-        +string AdSoyad
-        +string EhliyetNo
-        +DateTime EhliyetSonTarih
-        +string BilgiOzeti
+    namespace AracKiralama.DAL {
+        class VeritabaniBaglantisi {
+            <<static>>
+            +BaglantiAl()$ MySqlConnection
+            +BaglantiyiSina()$ bool
+        }
+
+        class AracRepository {
+            +Listele() List~Arac~
+            +Ekle(string, string, string, decimal) bool
+            +MusaitlikGuncelle(int, bool) bool
+            +Guncelle(string, string, string, decimal) bool
+            +Sil(string) bool
+        }
+
+        class MusteriRepository {
+            +Listele() List~Musteri~
+            +MusterileriListele() List~Musteri~
+            +MusteriEkle(Musteri, out string) bool
+            +MusteriGuncelle(Musteri, out string) bool
+            +MusteriSil(int, out string) bool
+            +HasarBorcuGuncelle(int, decimal) bool
+        }
+
+        class KiralamaRepository {
+            +Listele() List~Kiralama~
+            +Ekle(int, int, DateTime, DateTime, decimal, decimal) int
+            +TeslimAlGuncelle(...) bool
+        }
     }
 
-    class Kiralama {
-        +int Id
-        +int AracId
-        +int MusteriId
-        +DateTime BaslangicTarihi
-        +DateTime? BitisTarihi
-        +decimal ToplamTutar
-        +HasarSeviyesi HasarSeviyesi
-        +decimal HasarBedeli
+    namespace AracKiralama.BLL {
+        class AracManager {
+            -AracRepository _depo
+            +AraclariGetir() List~Arac~
+            +AracEkle(string, string, string, decimal) bool
+            +AracGuncelle(string, string, string, decimal) bool
+            +AracSil(string) bool
+        }
+
+        class MusteriManager {
+            -MusteriRepository _repo
+            +MusterileriListele() List~Musteri~
+            +MusteriEkle(...) bool
+            +MusteriGuncelle(...) bool
+            +MusteriSil(int, out string) bool
+            +HasarBorcuGuncelle(int, decimal) bool
+        }
+
+        class KiralamaManager {
+            -KiralamaRepository _kiralamaRepo
+            -List~Kiralama~ _kiralamalar
+            +KiralamalariYenile() void
+            +Kirala(Arac?, Musteri?, DateTime, int) KiralamaSonucu
+            +TeslimAl(Arac?, List~Musteri~, DateTime, HasarSeviyesi) KiralamaSonucu
+        }
     }
 
-    class HasarSeviyesi {
-        <<enumeration>>
-        Yok
-        Hafif
-        Orta
-        Agir
+    namespace AracKiralama.UI {
+        class Form1 {
+            -AracManager _aracManager
+            -MusteriManager _musteriManager
+            -KiralamaManager _kiralamaManager
+            -List~Arac~ _araclar
+            -List~Musteri~ _musteriler
+            -List~string~ _islemGecmisi
+        }
+
+        class YonetimForm {
+            -MusteriManager _musteriManager
+            -AracManager _aracManager
+            -List~Musteri~ _musteriler
+        }
     }
 
-    class OrnekAraclar {
-        <<static>>
-        +ListeyiGetir() List~Arac~
-    }
-
-    class KiralamaManager {
-        -List~Kiralama~ _kiralamalar
-        +Kirala(Arac, Musteri, DateTime, int) Sonuc
-        +TeslimAl(Arac, List~Musteri~, DateTime) Sonuc
-    }
-
-    class MusteriManager {
-        -List~Musteri~ _musteriler
-        +MusterileriGetir() List~Musteri~
-    }
-
-    class Form1 {
-        -KiralamaManager _kiralamaManager
-        -MusteriManager _musteriManager
-        -List~Arac~ _araclar
-        -List~string~ _islemGecmisi
-        -VerileriYukle()
-        -TabloyuHazirla()
-        -DurumuGuncelle()
-        -BtnKirala_Click()
-        -BtnTeslimAl_Click()
-        -BtnKaydet_Click()
-        -BtnYonetim_Click()
-    }
-
-    class YonetimForm {
-        -MusteriManager _musteriManager
-        -List~Arac~ _araclar
-        -ArayuzuOlustur()
-        -BtnMusteriEkle_Click()
-        -BtnAracEkle_Click()
-    }
-
-    Kiralama --> HasarSeviyesi : kullanır
-    Kiralama --> Arac : AracId
-    Kiralama --> Musteri : MusteriId
-    OrnekAraclar ..> Arac : üretir
-
-    KiralamaManager "1" o-- "*" Kiralama : yönetir
-    KiralamaManager ..> Arac : kontrol eder
-    KiralamaManager ..> Musteri : kontrol eder
-    MusteriManager "1" o-- "*" Musteri : yönetir
-
-    Form1 --> KiralamaManager : kullanır
-    Form1 --> MusteriManager : kullanır
-    Form1 --> OrnekAraclar : başlangıç verisi
-    Form1 --> YonetimForm : açar (ShowDialog)
-    YonetimForm --> MusteriManager : paylaşır
-    YonetimForm --> Arac : ekler
-```
-
-## 2. Katman / Proje Bağımlılık Diyagramı
-
-```mermaid
-flowchart TB
-    UI["AracKiralama.UI<br/>(Windows Forms)"]
-    BLL["AracKiralama.BLL<br/>(İş Kuralları)"]
-    DAL["AracKiralama.DAL<br/>(Veri Erişimi)"]
-    ENT["AracKiralama.Entities<br/>(Ortak Sınıflar)"]
-
-    UI -.-> BLL
-    UI -.-> ENT
-    BLL -.-> DAL
-    BLL -.-> ENT
-    DAL -.-> ENT
-```
-
-## 3. Sıra (Sequence) Diyagramı (Yeni müşteri/araç eklenirken çağrıların sırası)
-
-```mermaid
-sequenceDiagram
-    participant F1 as Form1
-    participant YF as YonetimForm
-    participant MM as MusteriManager
-    participant L as _araclar (List)
-
-    F1->>YF: ShowDialog(this)
-    alt Müşteri Ekle
-        YF->>MM: MusterileriGetir().Add(yeniMusteri)
-        MM-->>YF: Eklendi
-    else Araç Ekle
-        YF->>L: Add(yeniArac)
-        L-->>YF: Eklendi
-    end
-    YF-->>F1: Pencere kapatılır
-    F1->>F1: VerileriYukle()
-```
-
+    Arac <|-- EkonomiArac
+    Arac <|-- LuksArac
+    Kiralama --> HasarSeviyesi
+    KiralamaSonucu o-- Kiralama
+    AracRepository ..> VeritabaniBaglantisi
+    MusteriRepository ..> VeritabaniBaglantisi
+    KiralamaRepository ..> VeritabaniBaglantisi
+    AracManager --> AracRepository
+    MusteriManager --> MusteriRepository
+    KiralamaManager --> KiralamaRepository
+    Form1 --> AracManager
+    Form1 --> MusteriManager
+    Form1 --> KiralamaManager
+    Form1 ..> YonetimForm
+    YonetimForm --> MusteriManager
+    YonetimForm --> AracManager
